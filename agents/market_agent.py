@@ -1,0 +1,40 @@
+import numpy as np
+from agents.base_agent import BaseAgent
+
+
+class MarketAgent(BaseAgent):
+    """Calculates price indicators and explains them in plain language."""
+
+    def execute(self, task):
+        history = task["history"]
+        close = history["Close"].dropna()
+        if len(close) < 20:
+            raise ValueError(f"Only {len(close)} daily prices were returned. At least 20 are needed for a basic trend check.")
+
+        daily_returns = close.pct_change().dropna()
+        sma20 = close.rolling(20).mean().iloc[-1]
+        sma50 = close.rolling(50).mean().iloc[-1] if len(close) >= 50 else None
+        delta = close.diff()
+        gain = delta.clip(lower=0).ewm(alpha=1/14, min_periods=14, adjust=False).mean()
+        loss = -delta.clip(upper=0).ewm(alpha=1/14, min_periods=14, adjust=False).mean()
+        if len(close) >= 15:
+            gl, ll = gain.iloc[-1], loss.iloc[-1]
+            rsi = 100.0 if ll == 0 and gl > 0 else (50.0 if ll == 0 else float(100 - 100/(1 + gl/ll)))
+        else:
+            rsi = None
+        metrics = {
+            "latest_close": round(float(close.iloc[-1]), 2),
+            "sma_20": round(float(sma20), 2),
+            "sma_50": round(float(sma50), 2) if sma50 is not None else None,
+            "rsi_14": round(float(rsi), 2) if rsi is not None else None,
+            "period_price_return_percent": round(float((close.iloc[-1]/close.iloc[0]-1)*100), 2),
+            "annualized_historical_volatility_percent": round(float(daily_returns.std()*np.sqrt(252)*100), 2) if len(daily_returns)>1 else None,
+            "observations": int(len(close)),
+            "first_price_date": str(close.index[0].date()),
+            "last_price_date": str(close.index[-1].date()),
+        }
+        analysis = self.ask_ai(
+            "You explain stock charts to beginners in plain language. Define moving averages, RSI and volatility simply. Do not treat indicators as predictions. If SMA50 is unavailable, say so. Never invent support levels or price targets.",
+            f"Explain these measured historical indicators and what they can/cannot tell an investor. Horizon: {task['horizon']}. Risk comfort: {task['risk_profile']}. Data: {metrics}",
+        )
+        return {"metrics": metrics, "analysis": analysis, "price_history": history[["Close"]].dropna().copy()}
