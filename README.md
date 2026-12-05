@@ -1,1 +1,1 @@
-# AI-FinTech
+# AI-Fintech
