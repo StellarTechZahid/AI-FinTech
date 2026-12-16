@@ -152,7 +152,7 @@ class ResearchAgent(BaseAgent):
                     f"{', '.join(matching_symbols)}. Please enter the full ticker "
                     "including its exchange suffix so the correct company is selected."
                 )
-            candidates = matching_symbols + [entered, f"{entered}.KA", f"{entered}.KAR"]
+            candidates = matching_symbols + [entered]
         candidates = list(dict.fromkeys(candidates))
 
         ticker_obj, history, resolved = None, None, None
@@ -197,6 +197,12 @@ class ResearchAgent(BaseAgent):
             "website": info.get("website"),
             "country": info.get("country"),
             "quote_type": info.get("quoteType") or matching_quote.get("quoteType"),
+            "security_type_warning": (
+                "Yahoo Finance did not classify this as an ordinary equity. Verify the instrument type on the official exchange."
+                if (info.get("quoteType") or matching_quote.get("quoteType"))
+                and str(info.get("quoteType") or matching_quote.get("quoteType")).upper() not in ("EQUITY", "ETF")
+                else None
+            ),
             "market_cap": info.get("marketCap"),
             # Keep the dated historical close as the report's primary price so it
             # matches data_as_of. Store any intraday quote separately.
@@ -233,7 +239,7 @@ class ResearchAgent(BaseAgent):
 
         summary = self.ask_ai(
             "You are a careful company research explainer. Use only the supplied facts. "
-            "Never infer a company's country or exchange from a ticker suffix. "
+            "Never infer a company's country or exchange from a ticker suffix. Never guess exchange suffixes for an unsuffixed ticker. "
             "Never invent a business description, current news, financial figures or currency. "
             "If identity, exchange, currency or business details are missing, label them unverified. "
             "Explain the company only when the supplied company name and sector support it.",
