@@ -88,6 +88,16 @@ class ResearchAgent(BaseAgent):
                         return None
         return None
 
+    @staticmethod
+    def _latest_statement_period(statement):
+        if statement is None or statement.empty or len(statement.columns) == 0:
+            return None
+        period = statement.columns[0]
+        try:
+            return str(pd.Timestamp(period).date())
+        except Exception:
+            return str(period)
+
     def _collect_statements(self, ticker):
         """Extract a small, transparent snapshot from Yahoo's reported statements."""
         try:
@@ -104,6 +114,9 @@ class ResearchAgent(BaseAgent):
             cashflow = None
 
         return {
+            "income_statement_period": self._latest_statement_period(income),
+            "balance_sheet_period": self._latest_statement_period(balance),
+            "cash_flow_period": self._latest_statement_period(cashflow),
             "total_revenue": self._latest_statement_value(income, ["Total Revenue", "Operating Revenue"]),
             "gross_profit": self._latest_statement_value(income, ["Gross Profit"]),
             "operating_income": self._latest_statement_value(income, ["Operating Income"]),
