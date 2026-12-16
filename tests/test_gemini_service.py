@@ -24,8 +24,9 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertEqual(kwargs["config"].max_output_tokens, 300)
 
     @patch.dict("os.environ", {}, clear=True)
+    @patch("services.gemini_service.load_dotenv")
     @patch("services.gemini_service.genai.Client")
-    def test_missing_api_key_shows_clear_error(self, client_class):
+    def test_missing_api_key_shows_clear_error(self, client_class, load_dotenv):
         with self.assertRaisesRegex(ValueError, "GEMINI_API_KEY is missing"):
             GeminiService()
         client_class.assert_not_called()
