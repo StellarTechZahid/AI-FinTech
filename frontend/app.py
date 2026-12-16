@@ -1,3 +1,4 @@
+import html
 import sys
 from pathlib import Path
 
@@ -115,7 +116,7 @@ if run:
                 f"<div class='agent-card'><div class='agent-title'>"
                 f"{'✓' if event['status'] == 'complete' else '◌'} "
                 f"Agent {step}: {event['title']}</div>"
-                f"<div class='agent-detail'>{event['detail']}</div></div>",
+                f"<div class='agent-detail'>{html.escape(str(event['detail']))}</div></div>",
                 unsafe_allow_html=True,
             )
 
@@ -151,11 +152,10 @@ if results:
     currency = data.get("currency") or ""
 
     st.markdown("## Research overview")
-    st.markdown(
-        f"<div class='section-note'>{company} · {results['ticker']} · "
+    st.caption(
+        f"{company} · {results['ticker']} · "
         f"{data.get('exchange') or 'Exchange not verified'} · "
-        f"{data.get('data_source', 'Market data source not identified')}</div>",
-        unsafe_allow_html=True,
+        f"{data.get('data_source', 'Market data source not identified')}"
     )
 
     if not data.get("company_name") or not data.get("exchange"):
