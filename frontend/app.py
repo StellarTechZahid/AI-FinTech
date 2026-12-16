@@ -158,6 +158,8 @@ if results:
         f"{data.get('data_source', 'Market data source not identified')}"
     )
 
+    if data.get("security_type_warning"):
+        st.warning(data["security_type_warning"])
     if not data.get("company_name") or not data.get("exchange"):
         st.warning(
             "Company identity or exchange information is incomplete. Do not rely on the AI company description "
