@@ -29,6 +29,7 @@ Never invent events, losses, forecasts, or buy/sell instructions.
 
 Company data: {task['financial_data']}
 Market indicators: {task['market_metrics']}
+Technical indicators: {task.get('technical_metrics', {})}
 User risk comfort: {task['risk_profile']}
 Holding period: {task['horizon']}
 """
