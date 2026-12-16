@@ -13,7 +13,7 @@ from reports.pdf_generator import build_pdf_report
 
 
 st.set_page_config(
-    page_title="AI FinTech | Investment Intelligence",
+    page_title="FinSight | Investment Intelligence",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -51,8 +51,8 @@ div[data-testid="stTabs"] button { font-weight:600; }
 </style>
 <div class="hero">
   <div class="eyebrow">Multi-agent investment research</div>
-  <h1>📊 AI FinTech</h1>
-  <p>Understand listed companies through market data, financial evidence and five specialist AI agents.</p>
+  <h1>📊 FinSight</h1>
+  <p>Understand listed companies through market data, financial evidence and six specialist AI agents.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -96,7 +96,7 @@ with st.sidebar:
     )
     st.divider()
     st.markdown("**How it works**")
-    st.caption("Company research → Fundamentals → Market analysis → Risk assessment → Final report")
+    st.caption("Company Research → Fundamentals → Market Analysis → Technical Analysis → Risk Assessment → FinSight Report")
     st.caption("Market data: Yahoo Finance · AI explanations: Groq")
     st.caption("Educational research only; not a trading recommendation.")
 
@@ -109,7 +109,7 @@ if run:
 
     def on_progress(event):
         step = event["step"]
-        progress.progress(min(step / 5, 1.0), text=f"Agent {step} of 5 · {event['title']}")
+        progress.progress(min(step / 6, 1.0), text=f"Agent {step} of 6 · {event['title']}")
         st.session_state.agent_status.append(event)
         with status_container:
             st.markdown(
@@ -158,6 +158,8 @@ if results:
         f"{data.get('data_source', 'Market data source not identified')}"
     )
 
+    if data.get("security_type_warning"):
+        st.warning(data["security_type_warning"])
     if not data.get("company_name") or not data.get("exchange"):
         st.warning(
             "Company identity or exchange information is incomplete. Do not rely on the AI company description "
@@ -179,15 +181,16 @@ if results:
         f"Risk comfort: {settings.get('risk_profile', '—')}"
     )
 
-    with st.expander("How the five agents worked", expanded=False):
+    with st.expander("How the six agents worked", expanded=False):
         agent_items = [
             ("1", "Company Research", "Resolved the ticker and collected company facts and price history."),
             ("2", "Fundamental Analysis", "Reviewed available financial statements and valuation figures."),
             ("3", "Market Analysis", "Calculated historical trend, momentum and volatility indicators."),
-            ("4", "Risk Assessment", "Identified evidence-backed risks and missing information."),
-            ("5", "Final Research Report", "Combined the evidence into one structured research report."),
+            ("4", "Technical Analysis", "Calculated RSI, MACD, moving averages, Bollinger Bands and ATR."),
+            ("5", "Risk Assessment", "Identified evidence-backed risks and missing information."),
+            ("6", "FinSight Report", "Combined all evidence into one beginner-friendly research report."),
         ]
-        cols = st.columns(5)
+        cols = st.columns(3)
         for col, (num, name, detail) in zip(cols, agent_items):
             with col:
                 st.markdown(
@@ -198,7 +201,7 @@ if results:
 
     tabs = st.tabs([
         "📘 Executive report", "🏢 Company", "💼 Financials",
-        "📈 Market", "⚠️ Risk", "💬 Assistant", "🧾 Raw data",
+        "📈 Market", "📉 Technical", "⚠️ Risk", "💬 Assistant", "🧾 Raw data",
     ])
 
     with tabs[0]:
@@ -209,7 +212,7 @@ if results:
             st.download_button(
                 "⬇️ Download formatted PDF",
                 pdf,
-                f"{results['ticker']}_investment_research.pdf",
+                f"FinSight_{results['ticker']}_research.pdf",
                 "application/pdf",
                 type="primary",
                 use_container_width=True,
@@ -218,7 +221,7 @@ if results:
             st.download_button(
                 "Download report as Markdown",
                 results.get("final_report", ""),
-                f"{results['ticker']}_investment_research.md",
+                f"FinSight_{results['ticker']}_research.md",
                 "text/markdown",
                 use_container_width=True,
             )
@@ -298,10 +301,16 @@ if results:
         st.caption("Historical indicators describe past prices; they do not predict future performance.")
 
     with tabs[4]:
+        st.markdown("### Technical analysis")
+        st.caption("Indicators use historical prices. They are not forecasts or automatic buy/sell signals.")
+        st.markdown(results.get("technical_analysis", "Technical analysis was not returned."))
+        st.json(results.get("technical_metrics", {}))
+
+    with tabs[5]:
         st.markdown("### Risk assessment")
         st.markdown(results.get("risk_analysis", ""))
 
-    with tabs[5]:
+    with tabs[6]:
         st.info("Ask questions about this report or request plain-language explanations of the financial metrics.")
         for msg in st.session_state.chat_messages:
             with st.chat_message(msg["role"]):
@@ -328,7 +337,7 @@ if results:
             except Exception as exc:
                 st.error(f"Chat could not respond: {exc}")
 
-    with tabs[6]:
+    with tabs[7]:
         st.json(data)
         st.caption("Raw source values for transparency. Missing values are not treated as zero.")
 
@@ -357,7 +366,7 @@ else:
 
 st.divider()
 st.caption(
-    "AI FinTech is an educational research prototype, not personalized financial advice. "
+    "FinSight is an educational research prototype, not personalized financial advice. "
     "Market data may be delayed, incomplete or unavailable for some exchanges. "
     "Verify important figures using official exchange disclosures and company filings."
 )
