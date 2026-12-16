@@ -97,7 +97,7 @@ with st.sidebar:
     st.divider()
     st.markdown("**How it works**")
     st.caption("Company Research → Fundamentals → Market Analysis → Technical Analysis → Risk Assessment → FinSight Report")
-    st.caption("Market data: Yahoo Finance · AI explanations: Groq")
+    st.caption("Market data: Yahoo Finance · AI explanations: Google Gemini")
     st.caption("Educational research only; not a trading recommendation.")
 
 
@@ -137,7 +137,7 @@ if run:
         st.session_state.analysis_results = None
         st.error(f"Analysis could not be completed: {exc}")
         st.info(
-            "Check the ticker format, Yahoo Finance coverage, internet connection and Groq configuration. "
+            "Check the ticker format, Yahoo Finance coverage, internet connection and Gemini configuration. "
             "A ticker that is not covered by Yahoo Finance cannot be analysed reliably by this data pipeline."
         )
 
