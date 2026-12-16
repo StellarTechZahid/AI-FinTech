@@ -82,6 +82,6 @@ incomplete, verify against official filings, and investment losses are possible.
             "You are a disciplined equity research editor. Accuracy and traceability "
             "matter more than sounding confident. Never fill data gaps with guesses.",
             prompt,
-            max_completion_tokens=3500,
+            max_completion_tokens=2500,
         )
         return {"report": report}
