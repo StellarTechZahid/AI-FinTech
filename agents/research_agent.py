@@ -1,33 +1,60 @@
-import time
+import math
 import pandas as pd
 import yfinance as yf
 from agents.base_agent import BaseAgent
 
 
 class ResearchAgent(BaseAgent):
-    """Collects company facts and price history from Yahoo Finance."""
+    """Resolves a Yahoo Finance symbol and collects evidence-backed company data."""
 
     @staticmethod
     def _clean_history(frame):
         if frame is None or frame.empty:
             return None
-        # yfinance can return MultiIndex columns depending on version/options.
+        frame = frame.copy()
         if isinstance(frame.columns, pd.MultiIndex):
             for level in range(frame.columns.nlevels):
-                if "Close" in frame.columns.get_level_values(level):
-                    frame.columns = frame.columns.get_level_values(level)
+                values = frame.columns.get_level_values(level)
+                if "Close" in values:
+                    frame.columns = values
                     break
         if "Close" not in frame.columns:
             return None
-        frame = frame.copy()
         frame["Close"] = pd.to_numeric(frame["Close"], errors="coerce")
         frame = frame.dropna(subset=["Close"])
         return frame if not frame.empty else None
 
+    @staticmethod
+    def _safe_number(value):
+        try:
+            number = float(value)
+            return number if math.isfinite(number) else None
+        except (TypeError, ValueError):
+            return None
+
+    @staticmethod
+    def _search_symbols(query):
+        """Use Yahoo's own symbol search; never guess an exchange from a suffix."""
+        try:
+            quotes = yf.Search(query, max_results=12, news_count=0).quotes or []
+        except Exception:
+            return []
+        results = []
+        query_upper = query.upper()
+        for quote in quotes:
+            symbol = str(quote.get("symbol") or "").upper()
+            quote_type = str(quote.get("quoteType") or "").upper()
+            if not symbol or quote_type not in ("EQUITY", "ETF"):
+                continue
+            # For ticker input, only accept an exact symbol or an exact base-symbol
+            # match (e.g. FFC -> FFC.KA), not a vaguely similar company.
+            base = symbol.split(".")[0]
+            if query_upper in (symbol, base):
+                results.append(quote)
+        return results
+
     def _download_history(self, symbol):
         ticker = yf.Ticker(symbol)
-        # Try progressively broader ranges; Yahoo may not provide a full year
-        # for newer listings or may transiently return an empty response.
         for period in ("1y", "2y", "5y", "max"):
             try:
                 history = self._clean_history(
@@ -36,45 +63,84 @@ class ResearchAgent(BaseAgent):
                 if history is not None:
                     return ticker, history
             except Exception:
-                pass
+                continue
         try:
             downloaded = yf.download(
                 symbol, period="5y", interval="1d", auto_adjust=True,
                 progress=False, threads=False, timeout=20
             )
-            history = self._clean_history(downloaded)
-            if history is not None:
-                return ticker, history
+            return ticker, self._clean_history(downloaded)
         except Exception:
-            pass
-        return ticker, None
+            return ticker, None
+
+    @staticmethod
+    def _latest_statement_value(statement, possible_names):
+        if statement is None or statement.empty:
+            return None
+        for name in possible_names:
+            if name in statement.index:
+                values = statement.loc[name].dropna()
+                if not values.empty:
+                    value = values.iloc[0]
+                    try:
+                        return float(value)
+                    except (TypeError, ValueError):
+                        return None
+        return None
+
+    def _collect_statements(self, ticker):
+        """Extract a small, transparent snapshot from Yahoo's reported statements."""
+        try:
+            income = ticker.financials
+        except Exception:
+            income = None
+        try:
+            balance = ticker.balance_sheet
+        except Exception:
+            balance = None
+        try:
+            cashflow = ticker.cashflow
+        except Exception:
+            cashflow = None
+
+        return {
+            "total_revenue": self._latest_statement_value(income, ["Total Revenue", "Operating Revenue"]),
+            "gross_profit": self._latest_statement_value(income, ["Gross Profit"]),
+            "operating_income": self._latest_statement_value(income, ["Operating Income"]),
+            "net_income": self._latest_statement_value(income, ["Net Income", "Net Income Common Stockholders"]),
+            "basic_eps": self._latest_statement_value(income, ["Basic EPS", "Diluted EPS"]),
+            "total_assets": self._latest_statement_value(balance, ["Total Assets"]),
+            "total_debt": self._latest_statement_value(balance, ["Total Debt", "Long Term Debt"]),
+            "stockholders_equity": self._latest_statement_value(balance, ["Stockholders Equity", "Total Equity Gross Minority Interest"]),
+            "operating_cashflow": self._latest_statement_value(cashflow, ["Operating Cash Flow", "Cash Flow From Continuing Operating Activities"]),
+            "capital_expenditure": self._latest_statement_value(cashflow, ["Capital Expenditure"]),
+        }
 
     def execute(self, task):
         entered = task["ticker"].strip().upper()
         if not entered:
             raise ValueError("Please enter a stock ticker.")
 
+        search_quotes = self._search_symbols(entered)
         candidates = [entered]
-        # PSX listings generally use .KA on Yahoo. Try common symbol variants
-        # without assuming that every unsuffixed symbol is a PSX listing.
         if "." not in entered:
-            candidates += [f"{entered}.KA", f"{entered}.KAR"]
+            candidates.extend([f"{entered}.KA", f"{entered}.KAR"])
+        candidates.extend(q["symbol"] for q in search_quotes)
         candidates = list(dict.fromkeys(candidates))
 
         ticker_obj, history, resolved = None, None, None
-        failures = []
         for symbol in candidates:
             obj, prices = self._download_history(symbol)
-            if prices is not None:
+            if prices is not None and not prices.empty:
                 ticker_obj, history, resolved = obj, prices, symbol
                 break
-            failures.append(symbol)
 
         if history is None:
             raise ValueError(
-                f"Yahoo Finance did not return daily prices for {entered}. Tried {', '.join(candidates)}. "
-                "This can happen when a symbol is unsupported, temporarily unavailable, "
-                "newly listed, or blocked by Yahoo. Try the exact Yahoo Finance symbol."
+                f"No usable daily price history was found for '{entered}'. "
+                f"Yahoo Finance symbols tried: {', '.join(candidates)}. "
+                "The listing may not be covered by Yahoo Finance or may be temporarily unavailable. "
+                "Try the exact Yahoo Finance symbol; the app will not substitute a different company."
             )
 
         try:
@@ -85,29 +151,68 @@ class ResearchAgent(BaseAgent):
             except Exception:
                 info = {}
 
+        matching_quote = next(
+            (q for q in search_quotes if str(q.get("symbol", "")).upper() == resolved),
+            {},
+        )
         latest_close = float(history["Close"].iloc[-1])
+        statement_data = self._collect_statements(ticker_obj)
         fields = {
-            "ticker": resolved, "entered_ticker": entered,
-            "data_source": "Yahoo Finance", "data_as_of": str(history.index[-1].date()),
-            "company_name": info.get("longName") or info.get("shortName"),
-            "exchange": info.get("exchange") or info.get("fullExchangeName"),
-            "currency": info.get("currency"), "sector": info.get("sector"),
-            "industry": info.get("industry"), "website": info.get("website"),
-            "country": info.get("country"), "market_cap": info.get("marketCap"),
+            "ticker": resolved,
+            "entered_ticker": entered,
+            "company_name": info.get("longName") or info.get("shortName")
+                or matching_quote.get("longname") or matching_quote.get("shortname"),
+            "exchange": info.get("fullExchangeName") or info.get("exchange")
+                or matching_quote.get("exchDisp") or matching_quote.get("exchange"),
+            "currency": info.get("currency"),
+            "sector": info.get("sector"),
+            "industry": info.get("industry"),
+            "website": info.get("website"),
+            "country": info.get("country"),
+            "quote_type": info.get("quoteType") or matching_quote.get("quoteType"),
+            "market_cap": info.get("marketCap"),
             "current_price": info.get("currentPrice") or info.get("regularMarketPrice") or latest_close,
             "previous_close": info.get("previousClose"),
             "fifty_two_week_high": info.get("fiftyTwoWeekHigh"),
             "fifty_two_week_low": info.get("fiftyTwoWeekLow"),
-            "trailing_pe": info.get("trailingPE"), "forward_pe": info.get("forwardPE"),
-            "trailing_eps": info.get("trailingEps"), "return_on_equity": info.get("returnOnEquity"),
-            "debt_to_equity": info.get("debtToEquity"), "revenue_growth": info.get("revenueGrowth"),
-            "profit_margins": info.get("profitMargins"), "dividend_yield": info.get("dividendYield"),
-            "total_revenue": info.get("totalRevenue"), "operating_cashflow": info.get("operatingCashflow"),
+            "trailing_pe": info.get("trailingPE"),
+            "forward_pe": info.get("forwardPE"),
+            "trailing_eps": info.get("trailingEps"),
+            "return_on_equity": info.get("returnOnEquity"),
+            "debt_to_equity": info.get("debtToEquity"),
+            "revenue_growth": info.get("revenueGrowth"),
+            "profit_margins": info.get("profitMargins"),
+            "dividend_yield": info.get("dividendYield"),
+            "total_revenue": info.get("totalRevenue"),
+            "operating_cashflow": info.get("operatingCashflow"),
             "price_observations": int(len(history)),
+            "data_as_of": str(history.index[-1].date()),
+            "data_source": "Yahoo Finance",
+            "financial_statement_source": "Yahoo Finance reported statements",
         }
-        data = {k: v for k, v in fields.items() if v is not None}
+        fields.update({key: value for key, value in statement_data.items() if value is not None})
+        data = {
+            key: value for key, value in fields.items()
+            if value is not None and not (isinstance(value, float) and not math.isfinite(value))
+        }
+
+        if not data.get("company_name"):
+            data["company_identity_status"] = "Unverified by Yahoo Finance"
+        else:
+            data["company_identity_status"] = "Company name returned by Yahoo Finance"
+
         summary = self.ask_ai(
-            "You are a careful company research explainer. Use only supplied facts. Explain in plain everyday language, define finance terms, and clearly label missing information. Never invent company facts or current news.",
-            f"Explain this company for an ordinary beginner. What does it appear to do, what do the available facts tell us, and what is missing?\n\nData: {data}",
+            "You are a careful company research explainer. Use only the supplied facts. "
+            "Never infer a company's country or exchange from a ticker suffix. "
+            "Never invent a business description, current news, financial figures or currency. "
+            "If identity, exchange, currency or business details are missing, label them unverified. "
+            "Explain the company only when the supplied company name and sector support it.",
+            f"Explain this listed company for a beginner. Clearly distinguish verified facts from missing information. "
+            f"Do not guess what the suffix means. Data: {data}",
         )
-        return {"ticker": resolved, "financial_data": data, "history": history, "research_summary": summary}
+        return {
+            "ticker": resolved,
+            "financial_data": data,
+            "history": history,
+            "research_summary": summary,
+        }
