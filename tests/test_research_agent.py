@@ -85,6 +85,32 @@ class ResearchAgentTests(unittest.TestCase):
         self.assertIn("atr_14", result["metrics"])
         self.assertEqual(result["metrics"]["observations"], 100)
 
+    def test_finsight_pdf_generator_returns_pdf_bytes(self):
+        from reports.pdf_generator import build_pdf_report
+
+        pdf = build_pdf_report(
+            {
+                "ticker": "TEST",
+                "financial_data": {
+                    "company_name": "Example Company",
+                    "exchange": "Test Exchange",
+                    "currency": "USD",
+                    "data_as_of": "2026-12-15",
+                },
+                "report_generated_at": "2026-12-16 09:00",
+                "final_report": (
+                    "# FinSight Investment Research Report\n"
+                    "## 1. The answer in 60 seconds\n"
+                    "| Question | Finding |\n|---|---|\n| Business | Unknown |\n"
+                    "## 2. Know the company\nNo verified business description."
+                ),
+            },
+            {"ticker": "TEST"},
+        )
+
+        self.assertTrue(pdf.startswith(b"%PDF"))
+        self.assertGreater(len(pdf), 1000)
+
 
 if __name__ == "__main__":
     unittest.main()
