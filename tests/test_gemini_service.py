@@ -23,6 +23,11 @@ class GeminiServiceTests(unittest.TestCase):
         self.assertEqual(kwargs["config"].system_instruction, "Be helpful")
         self.assertEqual(kwargs["config"].max_output_tokens, 300)
 
+        client_class.assert_called_once()
+        retry_options = client_class.call_args.kwargs["http_options"].retry_options
+        self.assertEqual(retry_options.attempts, 8)
+        self.assertIn(503, retry_options.http_status_codes)
+
     @patch.dict("os.environ", {}, clear=True)
     @patch("services.gemini_service.load_dotenv")
     @patch("services.gemini_service.genai.Client")
