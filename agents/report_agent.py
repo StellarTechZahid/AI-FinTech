@@ -24,7 +24,7 @@ CORE EVIDENCE RULES — THESE OVERRIDE EVERYTHING
 5. Show the currency and statement period for every financial amount when known. Never
    compare figures from different periods as if they were the same period.
 6. Distinguish annual/quarterly financial-statement figures from live quote statistics.
-7. If the company name, exchange, currency, quote type or sector is missing or inconsistent,
+7. If the company name, exchange, currency, quote type or sector is missing or inconsistent, or if security_type_warning is present,
    put a prominent identity/data warning at the start. Do not write an imagined company profile.
 8. Do not claim a stock is cheap or expensive without suitable valuation evidence and context.
 9. Do not give a personalized instruction to buy, sell or hold. You MUST still give a clear
@@ -126,6 +126,7 @@ stance. Do not issue a personal buy/sell instruction.
 
 USER SETTINGS
 Ticker: {task['ticker']}
+Security-type warning: {task.get('financial_data', {}).get('security_type_warning', 'None returned')}
 Holding period: {task.get('horizon', 'Not provided')}
 Risk comfort: {task.get('risk_profile', 'Not provided')}
 
