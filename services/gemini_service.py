@@ -21,7 +21,21 @@ class GeminiService:
         if not self.model:
             raise ValueError("GEMINI_MODEL is empty. Set a valid Gemini model name.")
 
-        self.__client = genai.Client(api_key=api_key)
+        # Retry temporary capacity, rate-limit and server errors with backoff.
+        # The SDK counts the initial request as one of these attempts.
+        self.__client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(
+                retry_options=types.HttpRetryOptions(
+                    attempts=8,
+                    initial_delay=2.0,
+                    max_delay=30.0,
+                    exp_base=2.0,
+                    jitter=1.0,
+                    http_status_codes=[408, 429, 500, 502, 503, 504, 529],
+                )
+            ),
+        )
 
     def generate_response(self, system_prompt, user_prompt, max_completion_tokens=1200):
         """Send one prompt to Gemini and return its text response."""
