@@ -169,6 +169,9 @@ def build_pdf_report(results, settings):
     snapshot = [["Company data", "Available value"]]
     labels = [
         ("current_price", "Latest available price"), ("previous_close", "Previous close"),
+        ("income_statement_period", "Income statement period"),
+        ("balance_sheet_period", "Balance sheet period"),
+        ("cash_flow_period", "Cash flow statement period"),
         ("market_cap", "Market capitalization"), ("trailing_pe", "Trailing P/E"),
         ("forward_pe", "Forward P/E"), ("trailing_eps", "Trailing EPS"),
         ("basic_eps", "Latest reported basic EPS"), ("total_revenue", "Latest reported revenue"),
