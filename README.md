@@ -40,7 +40,7 @@ The report's research stance is educational (for example, "Worth further researc
 - **Abstraction:** `BaseAgent` defines the common abstract `execute()` interface.
 - **Inheritance:** each specialist agent inherits from `BaseAgent`.
 - **Polymorphism:** each agent implements its own `execute()` behaviour.
-- **Encapsulation:** `GroqService` encapsulates the API client.
+- **Encapsulation:** `GeminiService` encapsulates the API client.
 - **Composition:** `Orchestrator` coordinates specialist agent objects.
 - **Separation of concerns:** Python calculates numerical indicators; AI explains the results in plain language.
 
@@ -50,7 +50,7 @@ The report's research stance is educational (for example, "Worth further researc
 - **Abstraction:** `BaseAgent` is an abstract parent class. It requires every agent to implement `execute()`.
 - **Inheritance:** the six agents inherit common behaviour from `BaseAgent`.
 - **Polymorphism:** each agent has its own `execute()` method for its own task.
-- **Encapsulation:** `GroqService` keeps API communication in one place, so agents do not repeat API code.
+- **Encapsulation:** `GeminiService` keeps API communication in one place, so agents do not repeat API code.
 - **Composition:** `Orchestrator` contains the agent objects and runs them in order.
 
 ### Simple project flow
@@ -73,11 +73,11 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Add your Groq API key and a supported model ID to `.env`:
+Add your Gemini API key and a supported model ID to `.env`:
 
 ```env
-GROQ_API_KEY=your_real_api_key
-GROQ_MODEL=your_supported_groq_model_id
+GEMINI_API_KEY=your_gemini_api_key
+GEMINI_MODEL=gemini-3.8-flash
 ```
 
 Run from the repository root:

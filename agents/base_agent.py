@@ -4,9 +4,9 @@ from abc import ABC, abstractmethod
 class BaseAgent(ABC):
     """Common interface and shared AI access for every specialist agent."""
 
-    def __init__(self, name, groq_service):
+    def __init__(self, name, ai_service):
         self.name = name
-        self._groq_service = groq_service
+        self._ai_service = ai_service
 
     @abstractmethod
     def execute(self, task):
@@ -14,7 +14,7 @@ class BaseAgent(ABC):
         raise NotImplementedError
 
     def ask_ai(self, system_prompt, user_prompt, max_completion_tokens=1200):
-        return self._groq_service.generate_response(
+        return self._ai_service.generate_response(
             system_prompt=system_prompt,
             user_prompt=user_prompt,
             max_completion_tokens=max_completion_tokens,
