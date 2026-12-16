@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from services.groq_service import GroqService
+from services.gemini_service import GeminiService
 from agents.research_agent import ResearchAgent
 from agents.fundamental_agent import FundamentalAgent
 from agents.market_agent import MarketAgent
@@ -13,15 +13,15 @@ from agents.chat_agent import ChatAgent
 class Orchestrator:
     """Coordinates six specialist agents and the optional chat assistant."""
 
-    def __init__(self, groq_service=None):
-        self.groq_service = groq_service or GroqService()
-        self.research_agent = ResearchAgent("Company Research Agent", self.groq_service)
-        self.fundamental_agent = FundamentalAgent("Fundamental Analysis Agent", self.groq_service)
-        self.market_agent = MarketAgent("Market Analysis Agent", self.groq_service)
-        self.technical_agent = TechnicalAnalysisAgent("Technical Analysis Agent", self.groq_service)
-        self.risk_agent = RiskAgent("Risk Assessment Agent", self.groq_service)
-        self.report_agent = ReportAgent("Final Report Agent", self.groq_service)
-        self.chat_agent = ChatAgent("FinSight Assistant", self.groq_service)
+    def __init__(self, ai_service=None):
+        self.ai_service = ai_service or GeminiService()
+        self.research_agent = ResearchAgent("Company Research Agent", self.ai_service)
+        self.fundamental_agent = FundamentalAgent("Fundamental Analysis Agent", self.ai_service)
+        self.market_agent = MarketAgent("Market Analysis Agent", self.ai_service)
+        self.technical_agent = TechnicalAnalysisAgent("Technical Analysis Agent", self.ai_service)
+        self.risk_agent = RiskAgent("Risk Assessment Agent", self.ai_service)
+        self.report_agent = ReportAgent("Final Report Agent", self.ai_service)
+        self.chat_agent = ChatAgent("FinSight Assistant", self.ai_service)
 
     def analyze(self, ticker, horizon="Long term", risk_profile="Moderate", progress_callback=None):
         ticker = ticker.strip().upper()
