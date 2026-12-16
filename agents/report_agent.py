@@ -2,63 +2,86 @@ from agents.base_agent import BaseAgent
 
 
 class ReportAgent(BaseAgent):
-    """Final, separate agent that turns all specialist work into a plain-English report."""
+    """Produces one concise, evidence-led report instead of repeating every agent."""
 
     def execute(self, task):
         prompt = f"""
-Write a VERY DETAILED, beginner-friendly investment research report. Imagine the reader
-has little or no knowledge of investing. Use short sentences, everyday words, clear
-headings, examples where useful, and explain every technical term the first time it
-appears. Avoid unexplained jargon, acronyms, dense paragraphs, and unsupported claims.
-Do not fabricate facts, figures, news, valuation targets, or forecasts. If data is missing,
-say exactly that and explain why it matters.
+Create a polished, decision-useful investment research report in Markdown.
+Audience: a university student who is learning investing. Use simple language,
+short paragraphs, clear headings and compact bullet lists. Avoid repetition.
 
-Include these sections in this exact order:
-1. Simple answer first: what company is this and what is the overall research view?
-2. The company in everyday language: what it does and how it may make money (only if supported).
-3. What the numbers tell us: explain each available important number and why an ordinary investor should care.
-4. Is the share price expensive or reasonable? Explain available valuation measures and what cannot be concluded.
-5. Is the business financially healthy? Explain profitability, growth, cash generation, debt and sector-specific measures.
-6. What the share price has been doing: explain trend, SMA20, SMA50, RSI, return and volatility in simple terms. Past performance is not a promise.
-7. Risk review: business, financial, market, valuation, data-quality and horizon-related risks.
-8. How well does this match the user's selected risk comfort and time horizon? Explain trade-offs; do not assume suitability.
-9. Final research decision with ONE label: Favourable for further research / Wait and gather more information / Unfavourable on current evidence / Not enough reliable information.
-10. Why this is the conclusion: strongest positive points, strongest negative points, and missing facts.
-11. What an investor should check before making a decision: practical checklist.
-12. What could improve the view and what could make it worse: measurable evidence to monitor, not invented price targets.
-13. Beginner's glossary: define every technical term used in this report.
-14. Bottom line in five simple sentences.
+NON-NEGOTIABLE DATA RULES
+- Treat SOURCE DATA as the only authority for numeric facts.
+- Never invent company identity, business activity, exchange, currency, prices,
+  financial ratios, news, targets, forecasts or dates.
+- Never infer an exchange or country from a ticker suffix.
+- If a value is absent, write "Not available from the connected data source".
+- Do not mix currencies or compare values from different reporting periods.
+- Distinguish reported financial-statement figures from Yahoo quote statistics.
+- Mention the source and as-of date beside the data.
+- The specialist summaries are commentary, not additional verified data.
+- If company name or exchange is unverified, prominently warn the reader.
+- Never tell the user to buy or sell.
 
-The final decision is a research assessment, not a command to buy or sell. Be decisive
-about what the evidence supports, but use "Not enough reliable information" when key data
-is missing. Confidence must be Low, Medium or High with a reason. Do not present an AI
-opinion as a professional guarantee. Mention data date and source. Explain that the user
-can lose money and that personal financial circumstances are not known.
+Use these sections, in this order:
+# Investment Research: [verified company name or ticker]
+## 1. Executive snapshot
+Give company name (or explicitly unverified), ticker, exchange (or unavailable),
+currency (or unavailable), latest price, price date, source and identity warning.
+## 2. What the company does
+Only describe what the supplied evidence supports. Otherwise say it could not be verified.
+## 3. Financial health
+Use a compact table with available revenue, gross profit, operating income, net income,
+EPS, assets, debt, equity, operating cash flow, P/E, dividend yield and margins.
+For each, show value, reporting period/source if known, and one-line meaning.
+Do not invent a period if not supplied. Explain important missing items.
+## 4. Share-price performance
+Summarize latest close, SMA20, SMA50, RSI, period return and volatility.
+Explain these are historical indicators, not forecasts.
+## 5. Key risks and data limitations
+Separate observed risks from unknowns. Flag missing fundamentals and source limitations.
+## 6. Specialist findings
+Summarize the company, fundamental, market and risk agents in at most 2 bullets each.
+Do not repeat tables or numbers already explained.
+## 7. Overall research assessment
+Choose exactly one: Favourable for further research / Wait and gather more information /
+Unfavourable on current evidence / Not enough reliable information.
+Give a confidence level (Low, Medium or High) and explain why. This is a research
+assessment, not a personalized suitability judgement or a buy/sell instruction.
+## 8. Before making an investment decision
+Give a short checklist of primary filings, latest results, valuation, dividend history,
+liquidity, currency and risk checks.
+## 9. Bottom line
+Exactly 3 concise sentences.
 
-USER INPUT
+USER SETTINGS
 Ticker: {task['ticker']}
-Investment horizon: {task.get('horizon', 'Not provided')}
+Holding period: {task.get('horizon', 'Not provided')}
 Risk comfort: {task.get('risk_profile', 'Not provided')}
 
-SOURCE DATA (do not treat missing fields as zero):
+SOURCE DATA (missing fields are not zero):
 {task.get('financial_data', {})}
 {task.get('market_metrics', {})}
 
-RESEARCH AGENT:
+COMPANY RESEARCH COMMENTARY:
 {task.get('research_summary', '')}
 
-FUNDAMENTAL AGENT:
+FUNDAMENTAL COMMENTARY:
 {task.get('fundamental_analysis', '')}
 
-MARKET AGENT:
+MARKET COMMENTARY:
 {task.get('market_analysis', '')}
 
-RISK AGENT:
+RISK COMMENTARY:
 {task.get('risk_analysis', '')}
+
+End with a brief educational disclaimer: not financial advice, data may be delayed or
+incomplete, verify against official filings, and investment losses are possible.
 """
         report = self.ask_ai(
-            "You are the final lead analyst and report writer. Your highest priority is clarity, completeness, evidence, and beginner-friendly explanations. Never invent data.",
+            "You are a disciplined equity research editor. Accuracy and traceability "
+            "matter more than sounding confident. Never fill data gaps with guesses.",
             prompt,
-            max_completion_tokens=2000,
+            max_completion_tokens=2500,
         )
         return {"report": report}

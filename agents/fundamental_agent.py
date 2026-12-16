@@ -9,10 +9,13 @@ class FundamentalAgent(BaseAgent):
 Explain the company's financial health in very simple everyday language for a reader
 who may be new to investing. Define each finance term before using it. Discuss only
 figures actually supplied. Explain what each number may mean, why it matters, and
-what it cannot prove by itself. Cover valuation, profits, growth, cash generation,
-financial obligations and dividends when the relevant data exists. Clearly list
-important missing information and why it matters. Do not invent data or call a
-company cheap/expensive based on one number.
+what it cannot prove by itself. Use the supplied income-statement, balance-sheet
+and cash-flow reporting-period fields; never imply that figures from different
+periods are directly comparable. Distinguish annual statement values from quote
+statistics such as trailing P/E and dividend yield. Cover valuation, profits, growth,
+cash generation, financial obligations and dividends when relevant data exists.
+Clearly list important missing information and why it matters. Do not invent data
+or call a company cheap/expensive based on one number.
 
 If the company is a bank, use banking measures when available: return on equity,
 price-to-book, net interest/financing margin, deposit mix, non-performing loans or

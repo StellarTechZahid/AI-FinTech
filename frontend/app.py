@@ -1,5 +1,7 @@
+import html
 import sys
 from pathlib import Path
+
 import streamlit as st
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -9,134 +11,353 @@ if str(ROOT) not in sys.path:
 from core.orchestrator import Orchestrator
 from reports.pdf_generator import build_pdf_report
 
-st.set_page_config(page_title="AI FinTech | Investment Intelligence", page_icon="📊", layout="wide", initial_sidebar_state="expanded")
+
+st.set_page_config(
+    page_title="AI FinTech | Investment Intelligence",
+    page_icon="📊",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
 st.markdown("""
 <style>
-.block-container{padding-top:1.6rem;padding-bottom:3rem;max-width:1250px}
-.hero{padding:1.5rem 1.7rem;border-radius:18px;background:linear-gradient(115deg,#10243e,#174f67);color:white;margin-bottom:1.2rem}
-.hero h1{color:white;margin:0;font-size:2.1rem}.hero p{color:#d9e8f1;margin:.45rem 0 0 0}
-.agent-card{border:1px solid rgba(128,145,165,.35);border-radius:13px;padding:14px 16px;margin:8px 0;background:rgba(128,145,165,.06)}
-.agent-title{font-weight:700;font-size:1rem}.muted{opacity:.75;font-size:.9rem}
-div[data-testid="stMetric"]{border:1px solid rgba(128,145,165,.25);padding:12px;border-radius:12px}
-.stButton>button,.stDownloadButton>button{border-radius:10px}
+:root { --ink:#14263d; --muted:#62748a; --line:#dce5ee; --panel:#f5f8fb; }
+.block-container { padding-top:1.25rem; padding-bottom:3rem; max-width:1380px; }
+.hero {
+  padding:1.65rem 1.8rem; border-radius:18px;
+  background:linear-gradient(115deg,#10243e 0%,#174f67 100%);
+  color:#fff; margin-bottom:1.25rem;
+}
+.hero h1 { color:#fff; margin:0; font-size:2.15rem; letter-spacing:-.5px; }
+.hero p { color:#d9e8f1; margin:.45rem 0 0 0; font-size:1rem; }
+.eyebrow { color:#b9d9e8; text-transform:uppercase; letter-spacing:1.5px;
+  font-size:.72rem; font-weight:700; margin-bottom:.45rem; }
+.section-note { color:var(--muted); font-size:.9rem; margin-top:-.4rem; }
+.agent-card {
+  border:1px solid var(--line); border-radius:13px; padding:13px 14px;
+  height:100%; background:var(--panel);
+}
+.agent-title { font-weight:700; color:var(--ink); margin-bottom:5px; }
+.agent-detail { color:var(--muted); font-size:.83rem; line-height:1.4; }
+div[data-testid="stMetric"] {
+  border:1px solid var(--line); border-radius:13px;
+  padding:13px 15px; background:#fff;
+}
+div[data-testid="stMetricLabel"] { color:var(--muted); }
+.stButton>button,.stDownloadButton>button { border-radius:10px; min-height:2.7rem; }
+[data-testid="stSidebar"] { border-right:1px solid var(--line); }
+div[data-testid="stTabs"] button { font-weight:600; }
+.small-muted { color:var(--muted); font-size:.82rem; }
 </style>
-<div class="hero"><h1>📊 AI FinTech</h1><p>Multi-Agent Investment Intelligence · Understand a company, explore a stock, and ask questions in plain language.</p></div>
+<div class="hero">
+  <div class="eyebrow">Multi-agent investment research</div>
+  <h1>📊 AI FinTech</h1>
+  <p>Understand listed companies through market data, financial evidence and five specialist AI agents.</p>
+</div>
 """, unsafe_allow_html=True)
 
-if "analysis_results" not in st.session_state: st.session_state.analysis_results = None
-if "chat_messages" not in st.session_state: st.session_state.chat_messages = []
-if "agent_status" not in st.session_state: st.session_state.agent_status = []
+
+if "analysis_results" not in st.session_state:
+    st.session_state.analysis_results = None
+if "chat_messages" not in st.session_state:
+    st.session_state.chat_messages = []
+if "agent_status" not in st.session_state:
+    st.session_state.agent_status = []
+
 
 @st.cache_resource
 def get_orchestrator():
     return Orchestrator()
 
+
 with st.sidebar:
-    st.markdown("### 🔎 Stock analysis")
-    st.caption("You can run a stock analysis directly, or skip it and use the chat.")
-    ticker = st.text_input("Stock ticker", placeholder="e.g. MSFT, AAPL or MEBL").strip().upper()
-    horizon = st.selectbox("How long are you thinking of holding?", ["Short term (up to 1 year)", "Medium term (1–3 years)", "Long term (3+ years)"], index=2)
-    risk_profile = st.selectbox("How comfortable are you with ups and downs?", ["Low — I prefer stability", "Medium — I can accept some ups and downs", "High — I can accept large ups and downs"], index=1)
-    run = st.button("🚀 Analyse this stock", type="primary", use_container_width=True, disabled=not bool(ticker))
+    st.markdown("### 🔎 Analyse a company")
+    st.caption("Enter a stock ticker. If you know its Yahoo Finance suffix, include it (for example, FFC.KA).")
+    ticker = st.text_input(
+        "Ticker symbol",
+        placeholder="e.g. AAPL, MSFT, FFC.KA, MEBL.KA",
+        help="Ticker symbols can differ between exchanges. Include the exchange suffix when the symbol is ambiguous.",
+    ).strip().upper()
+    horizon = st.selectbox(
+        "Investment horizon",
+        ["Short term (up to 1 year)", "Medium term (1–3 years)", "Long term (3+ years)"],
+        index=2,
+    )
+    risk_profile = st.selectbox(
+        "Risk comfort",
+        ["Low — I prefer stability", "Medium — I can accept some ups and downs", "High — I can accept large ups and downs"],
+        index=1,
+    )
+    run = st.button(
+        "🚀 Run stock analysis",
+        type="primary",
+        use_container_width=True,
+        disabled=not bool(ticker),
+    )
     st.divider()
-    st.markdown("**Or just chat**")
-    st.caption("Ask what a stock metric means, compare ideas, or learn about investing without entering a ticker.")
-    st.caption("Data source: Yahoo Finance · AI: Groq")
+    st.markdown("**How it works**")
+    st.caption("Company research → Fundamentals → Market analysis → Risk assessment → Final report")
+    st.caption("Market data: Yahoo Finance · AI explanations: Groq")
+    st.caption("Educational research only; not a trading recommendation.")
+
 
 if run:
-    progress = st.progress(0)
-    status_container = st.container()
+    st.session_state.chat_messages = []
     st.session_state.agent_status = []
+    progress = st.progress(0, text="Preparing the research workflow...")
+    status_container = st.container()
+
     def on_progress(event):
         step = event["step"]
         progress.progress(min(step / 5, 1.0), text=f"Agent {step} of 5 · {event['title']}")
         st.session_state.agent_status.append(event)
         with status_container:
-            st.markdown(f"<div class='agent-card'><div class='agent-title'>🤖 Agent {step}: {event['title']}</div><div class='muted'>{event['detail']}</div></div>", unsafe_allow_html=True)
+            st.markdown(
+                f"<div class='agent-card'><div class='agent-title'>"
+                f"{'✓' if event['status'] == 'complete' else '◌'} "
+                f"Agent {step}: {event['title']}</div>"
+                f"<div class='agent-detail'>{html.escape(str(event['detail']))}</div></div>",
+                unsafe_allow_html=True,
+            )
+
     try:
-        with st.spinner("Your agents are working together. This may take a little while..."):
-            result = get_orchestrator().analyze(ticker, horizon, risk_profile, on_progress)
+        with st.spinner("Collecting market data and coordinating the specialist agents..."):
+            result = get_orchestrator().analyze(
+                ticker, horizon, risk_profile, on_progress
+            )
         st.session_state.analysis_results = result
-        st.session_state.analysis_settings = {"ticker": ticker, "horizon": horizon, "risk_profile": risk_profile}
-        st.success("The five-agent analysis is complete. Your final report is ready below.")
+        st.session_state.analysis_settings = {
+            "ticker": ticker,
+            "horizon": horizon,
+            "risk_profile": risk_profile,
+        }
+        progress.progress(1.0, text="Research workflow complete")
+        st.success("Analysis completed. Review the company identity and data source before using the report.")
     except Exception as exc:
-        st.error(f"The analysis stopped: {exc}")
-        st.info("Check the ticker, internet connection, Yahoo Finance availability, and your Groq settings. You can still use the Chat tab.")
+        st.session_state.analysis_results = None
+        st.error(f"Analysis could not be completed: {exc}")
+        st.info(
+            "Check the ticker format, Yahoo Finance coverage, internet connection and Groq configuration. "
+            "A ticker that is not covered by Yahoo Finance cannot be analysed reliably by this data pipeline."
+        )
+
 
 results = st.session_state.analysis_results
+
 if results:
     settings = st.session_state.get("analysis_settings", {})
-    data = results["financial_data"]
-    st.markdown("### Analysis overview")
-    a,b,c,d = st.columns(4)
-    a.metric("Company", data.get("company_name") or results["ticker"])
+    data = results.get("financial_data", {})
+    company = data.get("company_name") or "Company identity not verified"
     price = data.get("current_price")
-    b.metric("Latest available price", f"{price:,.2f} {data.get('currency') or ''}" if isinstance(price,(int,float)) else "Not available")
-    c.metric("Price data date", data.get("data_as_of", "Unknown"))
-    d.metric("Price observations", data.get("price_observations", "—"))
-    st.caption(f"Selected horizon: {settings.get('horizon')} · Risk comfort: {settings.get('risk_profile')} · Yahoo Finance symbol: {results['ticker']}")
+    currency = data.get("currency") or ""
 
-    st.markdown("### How the agents worked")
-    agent_items = [
-        ("1", "Company Research Agent", "Found the company, collected available company facts and downloaded share-price history."),
-        ("2", "Fundamental Analysis Agent", "Reviewed the business numbers and explained what they may mean."),
-        ("3", "Market Analysis Agent", "Calculated price indicators and explained the share-price movement."),
-        ("4", "Risk Assessment Agent", "Reviewed possible risks and important missing information."),
-        ("5", "Final Investment Report Agent", "Combined all four specialist outputs into one detailed, easy-to-read report."),
-    ]
-    cols = st.columns(5)
-    for col, (num, name, detail) in zip(cols, agent_items):
-        with col:
-            st.markdown(f"<div class='agent-card'><div class='agent-title'>✅ Agent {num}</div><b>{name}</b><p class='muted'>{detail}</p></div>", unsafe_allow_html=True)
+    st.markdown("## Research overview")
+    st.caption(
+        f"{company} · {results['ticker']} · "
+        f"{data.get('exchange') or 'Exchange not verified'} · "
+        f"{data.get('data_source', 'Market data source not identified')}"
+    )
 
-    tabs = st.tabs(["📘 Final Report", "🏢 Company", "💼 Fundamentals", "📈 Market", "⚠️ Risks", "💬 Chat", "🧾 Data"])
+    if not data.get("company_name") or not data.get("exchange"):
+        st.warning(
+            "Company identity or exchange information is incomplete. Do not rely on the AI company description "
+            "until you verify the ticker against the official exchange or issuer website."
+        )
+
+    m1, m2, m3, m4 = st.columns(4)
+    m1.metric("Latest historical close", f"{price:,.2f} {currency}" if isinstance(price, (int, float)) else "Unavailable")
+    m2.metric("Price data date", data.get("data_as_of", "Unavailable"))
+    m3.metric("Market cap", f"{data['market_cap']:,.0f}" if isinstance(data.get("market_cap"), (int, float)) else "Unavailable")
+    m4.metric("Price observations", f"{data.get('price_observations', '—')}")
+    if isinstance(data.get("live_market_price"), (int, float)):
+        st.caption(f"Latest quote separately returned by Yahoo Finance: {data['live_market_price']:,.2f} {currency}")
+
+    st.caption(
+        f"Entered ticker: {data.get('entered_ticker', settings.get('ticker', '—'))} · "
+        f"Resolved Yahoo symbol: {results['ticker']} · "
+        f"Horizon: {settings.get('horizon', '—')} · "
+        f"Risk comfort: {settings.get('risk_profile', '—')}"
+    )
+
+    with st.expander("How the five agents worked", expanded=False):
+        agent_items = [
+            ("1", "Company Research", "Resolved the ticker and collected company facts and price history."),
+            ("2", "Fundamental Analysis", "Reviewed available financial statements and valuation figures."),
+            ("3", "Market Analysis", "Calculated historical trend, momentum and volatility indicators."),
+            ("4", "Risk Assessment", "Identified evidence-backed risks and missing information."),
+            ("5", "Final Research Report", "Combined the evidence into one structured research report."),
+        ]
+        cols = st.columns(5)
+        for col, (num, name, detail) in zip(cols, agent_items):
+            with col:
+                st.markdown(
+                    f"<div class='agent-card'><div class='agent-title'>✓ {num}. {name}</div>"
+                    f"<div class='agent-detail'>{detail}</div></div>",
+                    unsafe_allow_html=True,
+                )
+
+    tabs = st.tabs([
+        "📘 Executive report", "🏢 Company", "💼 Financials",
+        "📈 Market", "⚠️ Risk", "💬 Assistant", "🧾 Raw data",
+    ])
+
     with tabs[0]:
-        st.markdown(results["final_report"])
+        st.markdown(results.get("final_report", "The report was not returned."))
         pdf = build_pdf_report(results, settings)
-        st.download_button("⬇️ Download complete detailed report (PDF)", pdf, f"{results['ticker']}_detailed_investment_report.pdf", "application/pdf", type="primary", use_container_width=True)
-        st.download_button("Download report as text", results["final_report"], f"{results['ticker']}_report.md", "text/markdown")
-    with tabs[1]: st.markdown(results["research_summary"])
-    with tabs[2]: st.markdown(results["fundamental_analysis"])
+        c1, c2 = st.columns(2)
+        with c1:
+            st.download_button(
+                "⬇️ Download formatted PDF",
+                pdf,
+                f"{results['ticker']}_investment_research.pdf",
+                "application/pdf",
+                type="primary",
+                use_container_width=True,
+            )
+        with c2:
+            st.download_button(
+                "Download report as Markdown",
+                results.get("final_report", ""),
+                f"{results['ticker']}_investment_research.md",
+                "text/markdown",
+                use_container_width=True,
+            )
+
+    with tabs[1]:
+        st.markdown("### Company profile")
+        profile_cols = st.columns(2)
+        profile_fields = [
+            ("Company", data.get("company_name")),
+            ("Ticker", results.get("ticker")),
+            ("Exchange", data.get("exchange")),
+            ("Country", data.get("country")),
+            ("Sector", data.get("sector")),
+            ("Industry", data.get("industry")),
+            ("Website", data.get("website")),
+            ("Quote type", data.get("quote_type")),
+        ]
+        for index, (label, value) in enumerate(profile_fields):
+            with profile_cols[index % 2]:
+                st.markdown(f"**{label}**")
+                st.write(value if value is not None else "Not available from source")
+        st.divider()
+        st.markdown(results.get("research_summary", ""))
+
+    with tabs[2]:
+        st.markdown("### Financial information")
+        st.caption("Values are displayed only when returned by Yahoo Finance. Reporting periods may differ.")
+        financial_keys = [
+            ("Total revenue", "total_revenue"),
+            ("Gross profit", "gross_profit"),
+            ("Operating income", "operating_income"),
+            ("Net income", "net_income"),
+            ("Basic EPS", "basic_eps"),
+            ("Total assets", "total_assets"),
+            ("Total debt", "total_debt"),
+            ("Shareholders' equity", "stockholders_equity"),
+            ("Operating cash flow", "operating_cashflow"),
+            ("P/E ratio", "trailing_pe"),
+            ("Dividend yield", "dividend_yield"),
+            ("Profit margin", "profit_margins"),
+        ]
+        available = [(label, data[key]) for label, key in financial_keys if data.get(key) is not None]
+        if available:
+            for start in range(0, len(available), 3):
+                cols = st.columns(3)
+                for col, (label, value) in zip(cols, available[start:start + 3]):
+                    with col:
+                        if isinstance(value, (int, float)):
+                            col.metric(label, f"{value:,.2f}")
+                        else:
+                            col.metric(label, str(value))
+        else:
+            st.warning("No fundamental financial statement figures were returned by the connected data source.")
+        st.markdown(results.get("fundamental_analysis", ""))
+
     with tabs[3]:
-        st.line_chart(results["price_history"])
-        st.markdown("**Indicators calculated from historical prices**")
-        st.json(results["market_metrics"])
-        st.markdown(results["market_analysis"])
-    with tabs[4]: st.markdown(results["risk_analysis"])
+        st.markdown("### Historical share-price movement")
+        history = results.get("price_history")
+        if history is not None and not history.empty:
+            st.line_chart(history, use_container_width=True)
+        metrics = results.get("market_metrics", {})
+        if metrics:
+            metric_labels = {
+                "latest_close": "Latest close",
+                "sma_20": "20-day average",
+                "sma_50": "50-day average",
+                "rsi_14": "14-day RSI",
+                "period_price_return_percent": "Period return (%)",
+                "annualized_historical_volatility_percent": "Annualized volatility (%)",
+            }
+            cols = st.columns(3)
+            for index, (key, label) in enumerate(metric_labels.items()):
+                with cols[index % 3]:
+                    value = metrics.get(key)
+                    st.metric(label, f"{value:,.2f}" if isinstance(value, (int, float)) else "Unavailable")
+        st.markdown(results.get("market_analysis", ""))
+        st.caption("Historical indicators describe past prices; they do not predict future performance.")
+
+    with tabs[4]:
+        st.markdown("### Risk assessment")
+        st.markdown(results.get("risk_analysis", ""))
+
     with tabs[5]:
-        st.info("Ask follow-up questions about this company's report, or ask general investing questions.")
+        st.info("Ask questions about this report or request plain-language explanations of the financial metrics.")
         for msg in st.session_state.chat_messages:
-            with st.chat_message(msg["role"]): st.markdown(msg["content"])
-        prompt = st.chat_input("Ask a question about this stock or investing...")
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
+        prompt = st.chat_input("Ask about the company, financials, risks or report...")
         if prompt:
-            st.session_state.chat_messages.append({"role":"user","content":prompt})
-            with st.chat_message("user"): st.markdown(prompt)
-            context = f"Ticker: {results['ticker']}\nFinancial data: {data}\nFinal report: {results['final_report']}"
-            with st.chat_message("assistant"):
-                with st.spinner("Chat Assistant is thinking..."):
-                    answer = get_orchestrator().chat(prompt, st.session_state.chat_messages, context)
-                st.markdown(answer)
-            st.session_state.chat_messages.append({"role":"assistant","content":answer})
+            st.session_state.chat_messages.append({"role": "user", "content": prompt})
+            with st.chat_message("user"):
+                st.markdown(prompt)
+            context = (
+                f"Ticker: {results['ticker']}\n"
+                f"Financial data: {data}\n"
+                f"Market metrics: {results.get('market_metrics', {})}\n"
+                f"Final report: {results.get('final_report', '')}"
+            )
+            try:
+                with st.chat_message("assistant"):
+                    with st.spinner("The assistant is reviewing your question..."):
+                        answer = get_orchestrator().chat(
+                            prompt, st.session_state.chat_messages, context
+                        )
+                    st.markdown(answer)
+                st.session_state.chat_messages.append({"role": "assistant", "content": answer})
+            except Exception as exc:
+                st.error(f"Chat could not respond: {exc}")
+
     with tabs[6]:
         st.json(data)
-        st.caption("Unavailable values are omitted; missing information is not treated as zero.")
+        st.caption("Raw source values for transparency. Missing values are not treated as zero.")
+
 else:
-    st.markdown("### 💬 Start with a conversation")
-    st.write("You do not have to analyse a stock first. Ask a question below and the Chat Assistant will help you understand investing in simple language.")
+    st.markdown("## Start your research")
+    st.write(
+        "Enter a stock ticker in the sidebar to run the five-agent workflow. "
+        "You can also start a general investing conversation below."
+    )
     for msg in st.session_state.chat_messages:
-        with st.chat_message(msg["role"]): st.markdown(msg["content"])
-    prompt = st.chat_input("For example: Explain how stock investing works, or what P/E means...")
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+    prompt = st.chat_input("For example: Explain P/E ratio or how stock investing works...")
     if prompt:
-        st.session_state.chat_messages.append({"role":"user","content":prompt})
-        with st.chat_message("user"): st.markdown(prompt)
+        st.session_state.chat_messages.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
         try:
             with st.chat_message("assistant"):
-                with st.spinner("Chat Assistant is thinking..."):
+                with st.spinner("The assistant is preparing an explanation..."):
                     answer = get_orchestrator().chat(prompt, st.session_state.chat_messages)
                 st.markdown(answer)
-            st.session_state.chat_messages.append({"role":"assistant","content":answer})
+            st.session_state.chat_messages.append({"role": "assistant", "content": answer})
         except Exception as exc:
             st.error(f"Chat could not respond: {exc}")
 
 st.divider()
-st.caption("Educational research tool only. It does not know your full financial circumstances and cannot guarantee investment outcomes. Always verify figures and make independent decisions.")
+st.caption(
+    "AI FinTech is an educational research prototype, not personalized financial advice. "
+    "Market data may be delayed, incomplete or unavailable for some exchanges. "
+    "Verify important figures using official exchange disclosures and company filings."
+)

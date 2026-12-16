@@ -2,21 +2,30 @@ from agents.base_agent import BaseAgent
 
 
 class RiskAgent(BaseAgent):
-    """Explains possible investment risks in accessible language."""
+    """Explains evidence-backed investment risks in accessible language."""
 
     def execute(self, task):
         prompt = f"""
-Explain the main ways an investor could lose money in this company, using simple
-language for a beginner. Consider business and industry risks, financial weakness,
-price swings, valuation uncertainty, market conditions, currency/regulatory exposure
-only when supported, and missing or unreliable data. For each risk explain: what it
-means, why it matters, evidence available, and what remains unknown.
+Assess the main ways an investor could lose money in this company.
+Use simple language and separate:
+1. Risks supported by the supplied evidence.
+2. Risks that cannot be assessed because information is missing.
 
-Give an overall risk label: Low, Moderate, High, or Not enough information.
-Explain that the label is a research estimate, not a guarantee. Discuss whether the
-risks appear aligned with the user's stated comfort level and holding period, without
-assuming the investment is suitable for them. Do not invent events or give a personal
-buy/sell instruction.
+Consider business/industry, financial, market, valuation, liquidity, currency,
+regulatory and data-quality risks only when relevant evidence exists. For each
+important risk explain what it means, why it matters, evidence available and
+what remains unknown.
+
+Use the supplied RSI correctly: above 70 is commonly considered overbought,
+below 30 oversold; a value between 30 and 70 is not automatically overbought.
+Do not describe volatility as "higher than the market" unless a market benchmark
+is included in the supplied data. Do not infer country, exchange, business activity,
+regulatory exposure or currency from a ticker suffix.
+
+Choose an overall research risk label: Low, Moderate, High, or Not enough information.
+Explain the label and confidence. Discuss the trade-off with the user's selected
+risk comfort and holding period, but do not claim the stock is suitable for them.
+Never invent events, losses, forecasts, or buy/sell instructions.
 
 Company data: {task['financial_data']}
 Market indicators: {task['market_metrics']}
@@ -24,7 +33,8 @@ User risk comfort: {task['risk_profile']}
 Holding period: {task['horizon']}
 """
         analysis = self.ask_ai(
-            "You are a careful risk analyst who explains risks to ordinary people. Be balanced, evidence-led and clear about uncertainty.",
+            "You are a careful risk analyst. Be balanced, evidence-led, precise about "
+            "technical thresholds and transparent about uncertainty. Do not overstate risk.",
             prompt,
         )
         return {"analysis": analysis}
