@@ -344,7 +344,7 @@ if results:
 else:
     st.markdown("## Start your research")
     st.write(
-        "Enter a stock ticker in the sidebar to run the five-agent workflow. "
+        "Enter a stock ticker in the sidebar to run the six-agent workflow. "
         "You can also start a general investing conversation below."
     )
     for msg in st.session_state.chat_messages:
