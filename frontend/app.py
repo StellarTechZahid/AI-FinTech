@@ -96,7 +96,7 @@ with st.sidebar:
     )
     st.divider()
     st.markdown("**How it works**")
-    st.caption("Company research → Fundamentals → Market analysis → Risk assessment → Final report")
+    st.caption("Company Research → Fundamentals → Market Analysis → Technical Analysis → Risk Assessment → FinSight Report")
     st.caption("Market data: Yahoo Finance · AI explanations: Groq")
     st.caption("Educational research only; not a trading recommendation.")
 
@@ -188,7 +188,7 @@ if results:
             ("5", "Risk Assessment", "Identified evidence-backed risks and missing information."),
             ("6", "FinSight Report", "Combined all evidence into one beginner-friendly research report."),
         ]
-        cols = st.columns(5)
+        cols = st.columns(3)
         for col, (num, name, detail) in zip(cols, agent_items):
             with col:
                 st.markdown(
