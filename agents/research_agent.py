@@ -58,7 +58,7 @@ class ResearchAgent(BaseAgent):
         for period in ("1y", "2y", "5y", "max"):
             try:
                 history = self._clean_history(
-                    ticker.history(period=period, interval="1d", auto_adjust=True, timeout=20)
+                    ticker.history(period=period, interval="1d", auto_adjust=False, timeout=20)
                 )
                 if history is not None:
                     return ticker, history
@@ -66,7 +66,7 @@ class ResearchAgent(BaseAgent):
                 continue
         try:
             downloaded = yf.download(
-                symbol, period="5y", interval="1d", auto_adjust=True,
+                symbol, period="5y", interval="1d", auto_adjust=False,
                 progress=False, threads=False, timeout=20
             )
             return ticker, self._clean_history(downloaded)
@@ -198,7 +198,10 @@ class ResearchAgent(BaseAgent):
             "country": info.get("country"),
             "quote_type": info.get("quoteType") or matching_quote.get("quoteType"),
             "market_cap": info.get("marketCap"),
-            "current_price": info.get("currentPrice") or info.get("regularMarketPrice") or latest_close,
+            # Keep the dated historical close as the report's primary price so it
+            # matches data_as_of. Store any intraday quote separately.
+            "current_price": latest_close,
+            "live_market_price": info.get("currentPrice") or info.get("regularMarketPrice"),
             "previous_close": info.get("previousClose"),
             "fifty_two_week_high": info.get("fiftyTwoWeekHigh"),
             "fifty_two_week_low": info.get("fiftyTwoWeekLow"),
