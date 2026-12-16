@@ -168,7 +168,9 @@ def build_pdf_report(results, settings):
 
     snapshot = [["Company data", "Available value"]]
     labels = [
-        ("current_price", "Latest available price"), ("previous_close", "Previous close"),
+        ("current_price", "Latest historical close"),
+        ("live_market_price", "Latest quote returned by Yahoo"),
+        ("previous_close", "Previous close"),
         ("income_statement_period", "Income statement period"),
         ("balance_sheet_period", "Balance sheet period"),
         ("cash_flow_period", "Cash flow statement period"),
