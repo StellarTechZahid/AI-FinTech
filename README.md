@@ -44,6 +44,26 @@ The report's research stance is educational (for example, "Worth further researc
 - **Composition:** `Orchestrator` coordinates specialist agent objects.
 - **Separation of concerns:** Python calculates numerical indicators; AI explains the results in plain language.
 
+## How the Python OOP design works
+
+- **Class and object:** each agent is a class; the orchestrator creates and uses agent objects.
+- **Abstraction:** `BaseAgent` is an abstract parent class. It requires every agent to implement `execute()`.
+- **Inheritance:** the six agents inherit common behaviour from `BaseAgent`.
+- **Polymorphism:** each agent has its own `execute()` method for its own task.
+- **Encapsulation:** `GroqService` keeps API communication in one place, so agents do not repeat API code.
+- **Composition:** `Orchestrator` contains the agent objects and runs them in order.
+
+### Simple project flow
+
+1. The user enters a ticker in Streamlit.
+2. Company Research collects available company and price data.
+3. Fundamental, Market and Technical agents study separate parts of the data.
+4. Risk Assessment explains possible risks and missing information.
+5. Report Agent combines the findings into one simple report.
+6. Streamlit displays the report and offers a PDF download.
+
+Each class has one clear responsibility. The workflow is managed by our own Python classes, without a large agent framework.
+
 ## Setup (Windows PowerShell)
 
 ```powershell
