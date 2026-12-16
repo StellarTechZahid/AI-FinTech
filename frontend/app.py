@@ -165,10 +165,12 @@ if results:
         )
 
     m1, m2, m3, m4 = st.columns(4)
-    m1.metric("Latest available price", f"{price:,.2f} {currency}" if isinstance(price, (int, float)) else "Unavailable")
+    m1.metric("Latest historical close", f"{price:,.2f} {currency}" if isinstance(price, (int, float)) else "Unavailable")
     m2.metric("Price data date", data.get("data_as_of", "Unavailable"))
     m3.metric("Market cap", f"{data['market_cap']:,.0f}" if isinstance(data.get("market_cap"), (int, float)) else "Unavailable")
     m4.metric("Price observations", f"{data.get('price_observations', '—')}")
+    if isinstance(data.get("live_market_price"), (int, float)):
+        st.caption(f"Latest quote separately returned by Yahoo Finance: {data['live_market_price']:,.2f} {currency}")
 
     st.caption(
         f"Entered ticker: {data.get('entered_ticker', settings.get('ticker', '—'))} · "
