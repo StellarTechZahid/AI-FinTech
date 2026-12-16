@@ -2,167 +2,91 @@ from agents.base_agent import BaseAgent
 
 
 class ReportAgent(BaseAgent):
-    """Creates one complete, plain-English report from source data and specialist findings."""
+    """Combines the agents' findings into one simple report."""
 
     def execute(self, task):
         prompt = f"""
-You are the chief equity research editor for FinSight. Write a complete, polished,
-beginner-friendly equity research report. Assume the reader has never invested before.
-Teach the reader what each important number means and why it matters. Use clear everyday
-English, short paragraphs, useful headings and readable Markdown tables. Do not repeat
-the same information in multiple sections.
+Write a clear stock research report for someone who is new to investing.
+Use simple English, short paragraphs and bullet points. Keep it useful, not long.
+Do not repeat the same point. Do not create large tables.
 
-CORE EVIDENCE RULES — THESE OVERRIDE EVERYTHING
-1. SOURCE DATA below is the only authority for numeric facts. Specialist commentary
-   explains the facts but is not a source of new numbers.
-2. Never invent company identity, business model, exchange, country, currency, financial
-   figures, ratios, reporting dates, dividends, news, forecasts, fair values or price targets.
-3. Never infer an exchange or country from a ticker suffix. If the source labels a security
-   as a mutual fund, ETF, ADR or other instrument, report that classification and flag any
-   mismatch with the user's assumption that it is an ordinary share.
-4. Missing means unknown, not zero. Say "Not available from the connected data source".
-5. Show the currency and statement period for every financial amount when known. Never
-   compare figures from different periods as if they were the same period.
-6. Distinguish annual/quarterly financial-statement figures from live quote statistics.
-7. If the company name, exchange, currency, quote type or sector is missing or inconsistent, or if security_type_warning is present,
-   put a prominent identity/data warning at the start. Do not write an imagined company profile.
-8. Do not claim a stock is cheap or expensive without suitable valuation evidence and context.
-9. Do not give a personalized instruction to buy, sell or hold. You MUST still give a clear
-   evidence-based research stance from these options:
-   - "Worth further research" (only when identity and core financial evidence are adequate
-     and there are meaningful positives)
-   - "Wait — important information is missing" (when evidence is incomplete or mixed)
-   - "Avoid relying on this analysis" (when identity/data quality is unreliable or the
-     evidence reveals material concerns)
-   Explain why, state confidence (Low/Medium/High), and list exactly what would change
-   the assessment. Make clear this is not a personal suitability decision.
-10. Technical indicators are not fundamentals and do not predict future prices. RSI above
-    70 is commonly considered overbought, below 30 oversold; values between are not either.
-    Never call volatility higher than the market without a benchmark.
-11. No fabricated citations or references. Name Yahoo Finance as the connected data source
-    where applicable and tell the reader to verify primary exchange/company filings.
+Follow these sections in this exact order:
 
-REPORT STRUCTURE — USE EXACTLY THESE SECTIONS
+# FinSight Stock Report
+Show the ticker, verified company name, exchange, currency and price-data date.
+If any detail is missing, write "Not available".
 
-# FinSight Investment Research Report
-Immediately include ticker, verified company name (or unverified), exchange, currency,
-price date, report date and source.
+## 1. The simple answer
+Start with one research result:
+- Worth learning more about
+- Wait — important information is missing
+- Do not rely on this report yet
 
-## 1. The answer in 60 seconds
-Start with a prominent "Research stance" chosen from the three permitted options above.
-Then a 4-column table: Question | Finding | What it means for a beginner | Confidence.
-Include business quality, financial health, valuation, price trend, technical picture and
-overall risk. If there is insufficient evidence, say so instead of filling the table with guesses.
-End this section with a plain-language paragraph: "What should a beginner take away?"
+Explain the result in 3 to 5 simple sentences. This is a research view, not a personal buy or sell instruction.
 
-## 2. Know the company
-Explain what the company does, how it earns money, its industry and major business drivers
-ONLY if supported by data supplied. Explain the business model simply with a real-world
-analogy only if accurate. State what is unverified or missing.
+## 2. What does this company do?
+Explain the business in everyday language, only if the supplied facts support it.
+If the business is not verified, say so.
 
-## 3. Financial health — can the business support itself?
-Explain and interpret available:
-- Revenue and revenue growth
-- Gross profit and gross margin
-- Operating income and operating margin
-- Net income and net margin
-- EPS
-- Total assets, debt and shareholders' equity
-- Operating cash flow and capital expenditure
-- Return on equity, debt/equity, P/E, dividend yield, if supplied
-Use a table: Metric | Latest value | Period/currency | Plain-English meaning | What it suggests.
-Define each finance term at first use. Explain whether cash flow supports reported profit when data allows.
-For banks/financial institutions, explain that standard industrial debt ratios may not apply and
-discuss bank-specific metrics only if provided. Do not compare unlike statement periods.
-Close with "Financial health summary" and list the three most important missing figures.
+## 3. How is the company doing financially?
+Explain the available revenue, profit, debt, cash flow, EPS and valuation figures.
+For each important figure, say what it means in one simple sentence.
+Mention the reporting period and currency when available.
+Clearly list the most important missing figures. Never treat missing data as zero.
 
-## 4. Is the share price attractive?
-Explain valuation in simple language. Discuss P/E and other supplied valuation measures only
-when available. Explain what comparison is needed (company history, peers, growth and sector)
-before calling a stock cheap or expensive. If there is not enough data, say "Valuation cannot
-be judged reliably from the available information." Never calculate fair value or price targets.
+## 4. How has the share price behaved?
+Explain the historical price return, moving averages and volatility in plain language.
+Say the dates covered. Past performance is not a prediction.
 
-## 5. Share-price performance
-Explain the dated closing price, time window, total price return and historical volatility.
-Define volatility as the size of price movements, not a prediction. Mention that historical
-returns exclude dividends unless supplied. Clearly distinguish the price observation period
-from financial statement periods.
+## 5. Technical analysis
+Explain only the available RSI, MACD, moving averages, Bollinger Bands and ATR results.
+Briefly explain what each means. Indicators describe past price behaviour; they do not predict prices or decide whether a company is good.
 
-## 6. Technical analysis — what the chart is saying
-Use the Technical Analysis Agent's calculated values. Explain SMA/EMA, RSI, MACD,
-Bollinger Bands and ATR in simple language. For every available indicator provide:
-measured value, interpretation, and limitation. Explain whether signals agree or conflict.
-Do not produce a buy/sell signal or invent support/resistance levels. State that technical
-analysis is about historical price/volume behaviour and cannot tell whether a business is good.
+## 6. Main risks and missing information
+List the most important risks supported by the data.
+Separate confirmed concerns from things that could not be checked.
+Do not invent company events or risks.
 
-## 7. Risk assessment — how could an investor lose money?
-Separate evidence-backed risks from unknown risks. Cover business, financial, valuation,
-market/volatility, liquidity, currency, regulation, governance and data-quality risk only
-when evidence supports the discussion. For each: what it means, evidence, why it matters,
-and what the reader should verify. Do not invent risk events.
+## 7. What each agent contributed
+Give one short bullet for each:
+- Company Research
+- Fundamental Analysis
+- Market Analysis
+- Technical Analysis
+- Risk Assessment
+- Report Agent
 
-## 8. Six-agent research summary
-Give one concise row per agent:
-Company Research; Fundamental Analysis; Market Analysis; Technical Analysis; Risk Assessment;
-FinSight Report Editor. State the job and key finding, not a duplicate essay.
+## 8. Final takeaway
+In 3 short sentences, explain what the data tells us, what is still unknown, and repeat the research result.
 
-## 9. Final research judgement
-Repeat the permitted research stance. Give confidence and evidence for/against.
-State which critical facts remain unverified and what new evidence could change the stance.
-Clearly distinguish "not enough evidence" from "the company is bad".
+Rules:
+- Use only the source data and findings supplied below.
+- Never invent a company name, business, exchange, country, currency, number, date, news, forecast or price target.
+- Never guess a ticker's exchange from its suffix.
+- If the source data is incomplete or identity is uncertain, make that clear near the beginning.
+- Do not call a share cheap or expensive without enough evidence and comparison.
+- Do not give a personal buy, sell or hold instruction.
+- Explain financial words simply the first time they appear.
+- Keep the complete report concise and readable.
 
-## 10. Beginner's due-diligence checklist
-Give a practical checklist before anyone risks money: verify exact ticker on official exchange;
-read latest annual and interim reports; understand revenue/profit/cash/debt; compare valuation
-with peers; check dividend record and payout; check liquidity/spread; understand currency,
-tax and fees; diversify; decide maximum affordable loss; never borrow to speculate.
-
-## 11. Glossary
-Define the important terms used in this report in one sentence each.
-
-## 12. Bottom line
-Exactly three clear sentences. Explain what is known, what remains uncertain, and the research
-stance. Do not issue a personal buy/sell instruction.
-
-USER SETTINGS
 Ticker: {task['ticker']}
-Security-type warning: {task.get('financial_data', {}).get('security_type_warning', 'None returned')}
-Holding period: {task.get('horizon', 'Not provided')}
-Risk comfort: {task.get('risk_profile', 'Not provided')}
-
-SOURCE DATA — MISSING FIELDS ARE NOT ZERO:
-{task.get('financial_data', {})}
-
-MARKET INDICATORS — CALCULATED FROM HISTORICAL PRICES:
-{task.get('market_metrics', {})}
-
-TECHNICAL INDICATORS — CALCULATED BY PYTHON:
-{task.get('technical_metrics', {})}
-Rule-based technical observations: {task.get('technical_interpretation', [])}
-
-SPECIALIST COMMENTARY:
+Security warning: {task.get('financial_data', {}).get('security_type_warning') or 'None returned'}
+Financial data: {task.get('financial_data', {})}
+Market measures: {task.get('market_metrics', {})}
+Technical measures: {task.get('technical_metrics', {})}
 Company research: {task.get('research_summary', '')}
-Fundamental analysis: {task.get('fundamental_analysis', '')}
-Market analysis: {task.get('market_analysis', '')}
-Technical analysis: {task.get('technical_analysis', '')}
-Risk assessment: {task.get('risk_analysis', '')}
+Fundamental findings: {task.get('fundamental_analysis', '')}
+Market findings: {task.get('market_analysis', '')}
+Technical findings: {task.get('technical_analysis', '')}
+Risk findings: {task.get('risk_analysis', '')}
 
-Final quality check before responding:
-- Is the ticker/company identity verified?
-- Are currencies and reporting periods explicit?
-- Did you distinguish known facts from missing data?
-- Is the research stance supported by the evidence?
-- Did you explain all important terms for a complete beginner?
-- Did you avoid invented numbers, business details and forecasts?
-- Is the report one coherent document rather than six agent reports pasted together?
-
-End with this educational disclaimer: "FinSight is an educational research prototype, not personalized financial advice. Market data may be delayed, incomplete or incorrect. Verify all important facts against official exchange disclosures and company filings. Investing involves risk, including possible loss of principal. Past performance does not guarantee future results."
+End with this short note:
+"FinSight is an educational project, not personal financial advice. Market data can be delayed or incomplete. Check official company and exchange information before making financial decisions. Investing involves risk."
 """
         report = self.ask_ai(
-            "You are FinSight's chief equity research editor. Accuracy, readability, "
-            "traceability and beginner comprehension matter more than confidence or length. "
-            "Never invent facts to make the report look complete.",
+            "You are FinSight's report writer. Explain the evidence clearly to a beginner. "
+            "Be brief, accurate and honest about missing information.",
             prompt,
-            max_completion_tokens=6000,
+            max_completion_tokens=3000,
         )
         return {"report": report}
