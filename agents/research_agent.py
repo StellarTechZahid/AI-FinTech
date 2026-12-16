@@ -122,10 +122,24 @@ class ResearchAgent(BaseAgent):
             raise ValueError("Please enter a stock ticker.")
 
         search_quotes = self._search_symbols(entered)
-        candidates = [entered]
-        if "." not in entered:
-            candidates.extend([f"{entered}.KA", f"{entered}.KAR"])
-        candidates.extend(q["symbol"] for q in search_quotes)
+        search_symbols = list(dict.fromkeys(q["symbol"] for q in search_quotes))
+        if "." in entered:
+            # An explicit exchange suffix is the strongest user-provided signal.
+            candidates = [entered] + search_symbols
+        else:
+            # Prefer Yahoo's exact symbol-search resolution over an unsuffixed
+            # guess; e.g. FFC should resolve to the exchange-qualified FFC.KA.
+            matching_symbols = [
+                symbol for symbol in search_symbols
+                if symbol.split(".")[0] == entered
+            ]
+            if len(matching_symbols) > 1:
+                raise ValueError(
+                    f"'{entered}' matches multiple Yahoo Finance listings: "
+                    f"{', '.join(matching_symbols)}. Please enter the full ticker "
+                    "including its exchange suffix so the correct company is selected."
+                )
+            candidates = matching_symbols + [entered, f"{entered}.KA", f"{entered}.KAR"]
         candidates = list(dict.fromkeys(candidates))
 
         ticker_obj, history, resolved = None, None, None
