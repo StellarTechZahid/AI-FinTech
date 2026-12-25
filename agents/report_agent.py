@@ -109,8 +109,8 @@ and forward estimates are available. If no defensible intrinsic valuation can be
 "DCF / intrinsic value not calculated" and list the missing inputs. Never invent a fair value or price target.
 
 ## 9. Market Performance and Share-Price Behaviour
-Describe the supplied historical period, first/last dates, period return, moving averages, 52-week range,
-historical volatility and observations. Explain trend and volatility without implying prediction. State
+Describe the supplied historical period, first/last dates, 1-year/3-year/5-year returns, full-period return,
+maximum drawdown, moving averages, 52-week range, historical volatility and observations. Explain trend and volatility without implying prediction. State
 whether dividends/splits/adjustments and benchmark-relative performance are included or unavailable.
 
 ## 10. Technical Analysis
