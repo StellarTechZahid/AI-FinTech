@@ -219,5 +219,5 @@ Python-calculated financial metrics from explicitly mapped statement line items:
         text = str(report or "")
         return [
             number for number in range(1, 16)
-            if not re.search(rf"(?m)^##\\s*{number}\\.", text)
+            if not re.search(rf"(?m)^##\s*{number}\.", text)
         ]
