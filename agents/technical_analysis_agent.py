@@ -96,15 +96,19 @@ class TechnicalAnalysisAgent(BaseAgent):
             if latest < lower.iloc[-1] else
             "The latest close is within the 20-day Bollinger Bands."
         )
-        explanation = self.ask_ai(
-            "You are a technical-analysis educator. Explain the supplied calculated indicators "
-            "in plain English for a complete beginner. Do not change any numbers, invent support "
-            "or resistance, predict prices, or give buy/sell signals. Explain that indicators can "
-            "give false signals and must be combined with business fundamentals. RSI above 70 is "
-            "commonly overbought and below 30 oversold.",
-            f"Ticker: {task['ticker']}\nCalculated technical indicators: {metrics}\n"
-            f"Rule-based observations: {interpretation}\n"
-            "Explain each indicator's meaning, what the current reading suggests, and its limitations.",
-            max_completion_tokens=900,
-        )
+        try:
+            explanation = self.ask_ai(
+                "You are a technical-analysis educator. Explain the supplied calculated indicators "
+                "in plain English for a complete beginner. Do not change any numbers, invent support "
+                "or resistance, predict prices, or give buy/sell signals. Explain that indicators can "
+                "give false signals and must be combined with business fundamentals. RSI above 70 is "
+                "commonly overbought and below 30 oversold.",
+                f"Ticker: {task['ticker']}\nCalculated technical indicators: {metrics}\n"
+                f"Rule-based observations: {interpretation}\n"
+                "Explain each indicator's meaning, what the current reading suggests, and its limitations.",
+                max_completion_tokens=900,
+            )
+        except Exception:
+            explanation = "AI interpretation is unavailable. The numerical indicators and rule-based observations above were calculated locally; they are not forecasts or buy/sell signals."
+        return {"metrics": metrics, "interpretation": interpretation, "analysis": explanation}
         return {"metrics": metrics, "interpretation": interpretation, "analysis": explanation}
