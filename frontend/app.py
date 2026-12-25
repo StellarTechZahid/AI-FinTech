@@ -344,7 +344,11 @@ if results:
                 "sma_20": "20-day average",
                 "sma_50": "50-day average",
                 "rsi_14": "14-day RSI",
-                "period_price_return_percent": "Period return (%)",
+                "period_price_return_percent": "Full-history return (%)",
+                "one_year_price_return_percent": "1-year return (%)",
+                "three_year_price_return_percent": "3-year return (%)",
+                "five_year_price_return_percent": "5-year return (%)",
+                "maximum_drawdown_percent": "Maximum drawdown (%)",
                 "annualized_historical_volatility_percent": "Annualized volatility (%)",
             }
             cols = st.columns(3)
