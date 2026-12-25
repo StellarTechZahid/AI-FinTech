@@ -83,6 +83,15 @@ def _period_year(period):
 
 def calculate_document_metrics(documents):
     """Calculate ratios only from explicitly labelled, period-matched document values."""
+    if not documents:
+        return {
+            "periods": [],
+            "conflicts": [],
+            "limitations": [],
+            "methodology": "No uploaded financial documents were supplied for statement calculations.",
+            "status": "skipped",
+        }
+
     grouped = {}
     conflicts = []
     skipped_items = 0
@@ -214,6 +223,7 @@ def calculate_document_metrics(documents):
     if len(annual) < 2:
         limitations.append("At least two comparable annual periods are needed for year-over-year growth.")
     return {
+        "status": "complete" if periods else "unavailable",
         "periods": periods,
         "conflicts": conflicts,
         "limitations": limitations,
