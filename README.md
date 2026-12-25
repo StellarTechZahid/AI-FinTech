@@ -5,11 +5,12 @@ FinSight is a Python OOP and Streamlit equity-research prototype combining marke
 ## Specialist workflow
 1. **Company Research** — resolves the requested listing and collects company facts, reported statements and historical prices.
 2. **Web Research (Olostep)** — searches for company filings, investor-relations material, exchange disclosures and industry context; stores source URLs and scraped evidence excerpts.
-3. **Fundamental Analysis** — explains profitability, revenue, debt, cash flow, valuation and missing statement data.
-4. **Market Analysis** — measures historical performance, returns, moving averages and volatility.
-5. **Technical Analysis** — calculates RSI, MACD, EMA/SMA, Bollinger Bands and ATR in Python.
-6. **Risk Assessment** — separates evidence-backed risks from items that cannot be assessed.
-7. **FinSight Report** — produces a detailed, 15-section research document with a source register, limitations and qualitative scenarios.
+3. **Gemini Document Analysis** — optionally reads uploaded annual/quarterly report PDFs and scanned statement images, extracting line items with page references.
+4. **Fundamental Analysis** — explains profitability, revenue, debt, cash flow, valuation and missing statement data.
+5. **Market Analysis** — measures historical performance, returns, moving averages and volatility.
+6. **Technical Analysis** — calculates RSI, MACD, EMA/SMA, Bollinger Bands and ATR in Python.
+7. **Risk Assessment** — separates evidence-backed risks from items that cannot be assessed.
+8. **FinSight Report** — produces a detailed, 15-section research document with a source register, limitations and qualitative scenarios.
 
 The optional FinSight Chat Assistant answers follow-up questions. The workflow uses custom Python classes rather than LangChain, CrewAI, LangGraph or AutoGen.
 
@@ -17,6 +18,7 @@ The optional FinSight Chat Assistant answers follow-up questions. The workflow u
 - **Groq / GPT-OSS 120B** — primary text reasoning provider by default.
 - **Gemini** — fallback text provider when Groq fails.
 - **Olostep** — web search and page extraction; it is a research/data source, not another LLM.
+- **Gemini multimodal document analysis** — optional extraction from user-uploaded PDFs and statement images. Files are uploaded to the Gemini API for processing; FinSight requests deletion after extraction.
 
 Set `AI_PROVIDER_ORDER=groq,gemini` to use Groq first. Each request is handled by the first provider that succeeds. Provider context windows and token quotas are not combined. API keys from separate accounts must not be used to bypass provider limits or terms.
 
@@ -52,6 +54,7 @@ GEMINI_MODEL=gemini-2.5-flash
 AI_PROVIDER_ORDER=groq,gemini
 OLOSTEP_API_KEY=your_olostep_api_key
 OLOSTEP_ENABLED=true
+GEMINI_DOCUMENT_MODEL=gemini-2.5-flash
 ```
 
 Run:
