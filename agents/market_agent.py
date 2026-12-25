@@ -27,10 +27,10 @@ class MarketAgent(BaseAgent):
 
         def trailing_return(years):
             cutoff = latest_date - pd.DateOffset(years=years)
-            eligible = close.loc[close.index <= cutoff]
-            if eligible.empty or eligible.iloc[-1] == 0:
+            eligible = close.loc[close.index >= cutoff]
+            if eligible.empty or eligible.iloc[0] == 0:
                 return None
-            return round(float((close.iloc[-1] / eligible.iloc[-1] - 1) * 100), 2)
+            return round(float((close.iloc[-1] / eligible.iloc[0] - 1) * 100), 2)
 
         drawdown = close / close.cummax() - 1
         metrics = {
@@ -53,7 +53,7 @@ class MarketAgent(BaseAgent):
                 "You explain stock charts to beginners in plain language. Define moving averages, RSI and volatility simply. "
                 "Use RSI thresholds carefully: above 70 is commonly overbought and below 30 oversold; do not call a value "
                 "between 30 and 70 overbought. Do not compare volatility with the market unless a benchmark is supplied. "
-                "Do not treat indicators as predictions. If SMA50 is unavailable, say so. Never invent support levels or price targets.",
+                "Explain 1-year, 3-year and 5-year returns and maximum drawdown if supplied. Do not treat indicators as predictions. If SMA50 is unavailable, say so. Never invent support levels or price targets.",
                 f"Explain these measured historical indicators and what they can/cannot tell an investor. Horizon: {task['horizon']}. Risk comfort: {task['risk_profile']}. Data: {metrics}",
             )
         except Exception:
