@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from services.groq_service import GroqService
+from services.ai_router import AIProviderRouter
 from agents.research_agent import ResearchAgent
 from agents.fundamental_agent import FundamentalAgent
 from agents.market_agent import MarketAgent
@@ -14,7 +14,7 @@ class Orchestrator:
     """Coordinates specialist agents and preserves partial results on AI failures."""
 
     def __init__(self, ai_service=None):
-        self.ai_service = ai_service if ai_service is not None else GroqService()
+        self.ai_service = ai_service if ai_service is not None else AIProviderRouter()
         self.research_agent = ResearchAgent("Company Research Agent", self.ai_service)
         self.fundamental_agent = FundamentalAgent("Fundamental Analysis Agent", self.ai_service)
         self.market_agent = MarketAgent("Market Analysis Agent", self.ai_service)

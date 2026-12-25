@@ -1,0 +1,42 @@
+import os
+from dotenv import load_dotenv
+from google import genai
+from google.genai import types
+
+
+class GeminiService:
+    """Optional Gemini text provider used as a fallback."""
+    DEFAULT_MODEL = "gemini-2.5-flash"
+
+    def __init__(self):
+        load_dotenv()
+        api_key = os.getenv("GEMINI_API_KEY")
+        self.model = (os.getenv("GEMINI_MODEL") or self.DEFAULT_MODEL).strip()
+        if not api_key:
+            raise ValueError("GEMINI_API_KEY is missing.")
+        if not self.model:
+            raise ValueError("GEMINI_MODEL is empty.")
+        self._client = genai.Client(api_key=api_key)
+
+    def generate_response(self, system_prompt, user_prompt, max_completion_tokens=1200):
+        try:
+            response = self._client.models.generate_content(
+                model=self.model,
+                contents=user_prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=system_prompt,
+                    temperature=0.2,
+                    max_output_tokens=max_completion_tokens,
+                ),
+            )
+            answer = response.text
+            if not answer or not answer.strip():
+                raise RuntimeError("Gemini returned an empty response.")
+            return answer.strip()
+        except Exception as exc:
+            status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+            category = f" (status {status})" if status else ""
+            raise RuntimeError(
+                f"Gemini request failed{category}: {exc.__class__.__name__}. "
+                "Check the model, API key, account limits and network."
+            ) from exc
