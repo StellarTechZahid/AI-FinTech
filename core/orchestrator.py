@@ -93,6 +93,10 @@ class Orchestrator:
 
         research_sources = web_research.get("sources", [])
         document_evidence = document_result.get("documents", [])
+        if uploaded_documents and document_result.get("status") in ("disabled", "unavailable", "partial"):
+            errors.append("Gemini document analysis was incomplete; uploaded document evidence must be checked.")
+        if web_research.get("enabled") and web_research.get("status") in ("unavailable", "partial"):
+            errors.append("Olostep web research was incomplete; external source coverage is limited.")
         document_metrics = calculate_document_metrics(document_evidence)
         context["document_metrics"] = document_metrics
 
