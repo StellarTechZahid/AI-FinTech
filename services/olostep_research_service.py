@@ -34,13 +34,12 @@ class OlostepResearchService:
                 "message": "Olostep is disabled or OLOSTEP_API_KEY is not configured.",
             }
 
-        identity = " ".join(
-            str(value) for value in (company_name, ticker, exchange, country) if value
-        )
+        company = str(company_name or ticker).strip()
+        listing_context = " ".join(str(value) for value in (ticker, exchange, country) if value)
         queries = [
-            f'"{identity}" official investor relations annual report financial statements latest results',
-            f'"{identity}" stock exchange filings material announcements regulatory disclosures',
-            f'"{identity}" industry competitors business outlook recent developments',
+            f'"{company}" {listing_context} official investor relations annual report financial statements latest results',
+            f'"{company}" {listing_context} stock exchange filings material announcements regulatory disclosures',
+            f'"{company}" {listing_context} industry competitors business outlook recent developments',
         ]
         headers = {
             "Authorization": f"Bearer {self.api_key}",
