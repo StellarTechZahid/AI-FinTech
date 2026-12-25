@@ -86,6 +86,7 @@ def calculate_document_metrics(documents):
     grouped = {}
     conflicts = []
     skipped_items = 0
+    conflicted_keys = set()
 
     for document in documents or []:
         extraction = document.get("extraction") or {}
@@ -113,6 +114,9 @@ def calculate_document_metrics(documents):
             if file_name not in record["source_files"]:
                 record["source_files"].append(file_name)
 
+            conflict_key = (key, metric)
+            if conflict_key in conflicted_keys:
+                continue
             existing = record["values"].get(metric)
             if existing is not None and not math.isclose(existing, normalized_value, rel_tol=1e-6, abs_tol=1e-6):
                 conflicts.append({
@@ -123,6 +127,7 @@ def calculate_document_metrics(documents):
                     "message": "Conflicting extracted values; metric omitted from calculations.",
                 })
                 record["values"][metric] = None
+                conflicted_keys.add(conflict_key)
                 continue
             if metric not in record["values"]:
                 record["values"][metric] = normalized_value
@@ -178,6 +183,14 @@ def calculate_document_metrics(documents):
         previous, current = annual[index - 1], annual[index]
         if current["year"] != previous["year"] + 1 or current["currency"] != previous["currency"]:
             continue
+        for balance_metric, return_name in (("total_equity", "return_on_equity_percent"), ("total_assets", "return_on_assets_percent")):
+            current_income = current["values"].get("net_income")
+            previous_balance = previous["values"].get(balance_metric)
+            current_balance = current["values"].get(balance_metric)
+            if current_income is not None and previous_balance is not None and current_balance is not None:
+                average_balance = (previous_balance + current_balance) / 2
+                if average_balance != 0:
+                    current["calculated_metrics"][return_name] = round(current_income / average_balance * 100, 4)
         for metric, growth_name in (
             ("revenue", "revenue_growth_percent"),
             ("net_income", "net_income_growth_percent"),
