@@ -55,7 +55,7 @@ class ResearchAgent(BaseAgent):
 
     def _download_history(self, symbol):
         ticker = yf.Ticker(symbol)
-        for period in ("1y", "2y", "5y", "max"):
+        for period in ("5y", "max", "2y", "1y"):
             try:
                 history = self._clean_history(
                     ticker.history(period=period, interval="1d", auto_adjust=False, timeout=20)
