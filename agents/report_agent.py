@@ -1,3 +1,5 @@
+import re
+
 from agents.base_agent import BaseAgent
 
 
@@ -5,6 +7,7 @@ class ReportAgent(BaseAgent):
     """Builds a full, evidence-led investment research report from specialist outputs."""
 
     REPORT_TOKEN_BUDGET = 7000
+    CONTINUATION_TOKEN_BUDGET = 4000
 
     def execute(self, task):
         financial = task.get("financial_data", {})
@@ -190,4 +193,31 @@ Python-calculated financial metrics from explicitly mapped statement line items:
             prompt,
             max_completion_tokens=self.REPORT_TOKEN_BUDGET,
         )
-        return {"report": report}
+
+        missing_sections = self._missing_sections(report)
+        if missing_sections:
+            continuation = self.ask_ai(
+                "You are completing an unfinished equity research report. Write ONLY the missing numbered "
+                "sections listed below, in their required order. Do not repeat sections already present. "
+                "Use only the supplied evidence, preserve source references, and explain missing data honestly.",
+                "Missing sections: " + ", ".join(str(number) for number in missing_sections)
+                + "\n\nExisting report draft:\n" + report
+                + "\n\nOriginal evidence and reporting instructions:\n" + prompt,
+                max_completion_tokens=self.CONTINUATION_TOKEN_BUDGET,
+            )
+            if continuation and continuation.strip():
+                report = report.rstrip() + "\n\n" + continuation.strip()
+                missing_sections = self._missing_sections(report)
+
+        return {
+            "report": report,
+            "missing_sections": missing_sections,
+        }
+
+    @staticmethod
+    def _missing_sections(report):
+        text = str(report or "")
+        return [
+            number for number in range(1, 16)
+            if not re.search(rf"(?m)^##\\s*{number}\\.", text)
+        ]
