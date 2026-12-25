@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feat/groq-oss-120b-restoration
+      - feat/multi-provider-ai-routing
   pull_request:
     branches:
       - main
