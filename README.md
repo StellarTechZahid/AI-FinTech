@@ -76,7 +76,7 @@ Copy-Item .env.example .env
 Add your Groq API key and a supported model ID to `.env`:
 
 ```env
-GROQ_API_KEY=your_gemini_api_key
+GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
 GROQ_TIMEOUT_SECONDS=45
 GROQ_MAX_RETRIES=2
