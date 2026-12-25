@@ -44,4 +44,3 @@ class MarketAgent(BaseAgent):
         except Exception:
             analysis = "AI commentary is unavailable. The historical metrics below were calculated locally from the returned price series."
         return {"metrics": metrics, "analysis": analysis, "price_history": history[["Close"]].dropna().copy()}
-        return {"metrics": metrics, "analysis": analysis, "price_history": history[["Close"]].dropna().copy()}
