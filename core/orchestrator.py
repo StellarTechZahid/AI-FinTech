@@ -186,6 +186,8 @@ class Orchestrator:
             "price_history": market.get("price_history", research["history"][["Close"]].dropna().copy()),
             "risk_analysis": risk["analysis"],
             "final_report": report["report"],
+            "report_provider": report.get("provider_used"),
+            "report_missing_sections": report.get("missing_sections", []),
             "agent_errors": errors,
             "analysis_status": "partial" if errors else "complete",
             "report_generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
