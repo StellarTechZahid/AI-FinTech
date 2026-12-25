@@ -97,7 +97,7 @@ with st.sidebar:
     st.divider()
     st.markdown("**How it works**")
     st.caption("Company Research → Fundamentals → Market Analysis → Technical Analysis → Risk Assessment → FinSight Report")
-    st.caption("Market data: Yahoo Finance · AI explanations: Groq GPT-OSS 120B")
+    st.caption("Market data: Yahoo Finance · AI text: Groq GPT-OSS 120B with Gemini fallback")
     st.caption("Educational research only; not a trading recommendation.")
 
 
