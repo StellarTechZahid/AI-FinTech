@@ -306,7 +306,16 @@ if results:
             ("Shareholders' equity", "stockholders_equity"),
             ("Operating cash flow", "operating_cashflow"),
             ("P/E ratio", "trailing_pe"),
+            ("Forward P/E", "forward_pe"),
+            ("Price / Book", "price_to_book"),
+            ("Price / Sales", "price_to_sales"),
+            ("EV / EBITDA", "enterprise_to_ebitda"),
+            ("Return on assets", "return_on_assets"),
+            ("Current ratio", "current_ratio"),
+            ("Quick ratio", "quick_ratio"),
+            ("Beta", "beta"),
             ("Dividend yield", "dividend_yield"),
+            ("Dividend rate", "dividend_rate"),
             ("Profit margin", "profit_margins"),
         ]
         available = [(label, data[key]) for label, key in financial_keys if data.get(key) is not None]
