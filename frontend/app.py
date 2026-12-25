@@ -88,6 +88,13 @@ with st.sidebar:
         ["Low — I prefer stability", "Medium — I can accept some ups and downs", "High — I can accept large ups and downs"],
         index=1,
     )
+    uploaded_documents = st.file_uploader(
+        "Upload annual / quarterly reports (optional)",
+        type=["pdf", "png", "jpg", "jpeg", "webp"],
+        accept_multiple_files=True,
+        help="Gemini will inspect up to 3 PDFs or statement images. Files are sent to the Gemini API for analysis.",
+    )
+    st.caption("Upload up to 3 company reports or scanned statement images for Gemini document analysis.")
     run = st.button(
         "🚀 Run stock analysis",
         type="primary",
@@ -123,7 +130,11 @@ if run:
     try:
         with st.spinner("Collecting financial data, web evidence and specialist analysis..."):
             result = get_orchestrator().analyze(
-                ticker, horizon, risk_profile, on_progress
+                ticker, horizon, risk_profile, on_progress,
+                uploaded_documents=[
+                    {"name": file.name, "mime_type": file.type, "content": file.getvalue()}
+                    for file in (uploaded_documents or [])[:3]
+                ],
             )
         st.session_state.analysis_results = result
         st.session_state.analysis_settings = {
@@ -139,6 +150,8 @@ if run:
                 st.caption("• " + warning)
         if result.get("web_research_status") in ("disabled", "unavailable"):
             st.info("Olostep web research was not available for this run. The report should disclose this limitation.")
+        if result.get("document_analysis_status") in ("disabled", "unavailable", "partial"):
+            st.warning("Some uploaded documents could not be analysed by Gemini. Check the report limitations before relying on extracted figures.")
     except Exception as exc:
         st.session_state.analysis_results = None
         st.error(f"Analysis could not be completed: {exc}")
@@ -191,11 +204,12 @@ if results:
         agent_items = [
             ("1", "Company Research", "Resolved the listing and collected available company facts, statements and prices."),
             ("2", "Olostep Web Research", "Searched for filings, issuer material, exchange disclosures and industry evidence."),
-            ("3", "Fundamental Analysis", "Reviewed profitability, financial position, cash flow and valuation data."),
-            ("4", "Market Analysis", "Calculated historical trend, returns and volatility."),
-            ("5", "Technical Analysis", "Calculated RSI, MACD, moving averages, Bollinger Bands and ATR."),
-            ("6", "Risk Assessment", "Separated evidence-backed risks from unassessed risks."),
-            ("7", "FinSight Report", "Prepared the detailed 15-section research document."),
+            ("3", "Gemini Document Analysis", "Read uploaded PDF reports and statement images, with page-level evidence extraction."),
+            ("4", "Fundamental Analysis", "Reviewed profitability, financial position, cash flow and valuation data."),
+            ("5", "Market Analysis", "Calculated historical trend, returns and volatility."),
+            ("6", "Technical Analysis", "Calculated RSI, MACD, moving averages, Bollinger Bands and ATR."),
+            ("7", "Risk Assessment", "Separated evidence-backed risks from unassessed risks."),
+            ("8", "FinSight Report", "Prepared the detailed 15-section research document."),
         ]
         cols = st.columns(3)
         for col, (num, name, detail) in zip(cols, agent_items):
@@ -213,6 +227,12 @@ if results:
 
     with tabs[0]:
         st.markdown(results.get("final_report", "The report was not returned."))
+        documents = results.get("document_evidence", [])
+        if documents:
+            with st.expander(f"Gemini document extractions ({len(documents)})", expanded=False):
+                for document in documents:
+                    st.markdown("**" + document.get("file_name", "Uploaded document") + "** · " + document.get("processing_model", "Gemini"))
+                    st.json(document.get("extraction", {}))
         sources = results.get("research_sources", [])
         with st.expander(f"External research sources ({len(sources)})", expanded=False):
             if sources:
