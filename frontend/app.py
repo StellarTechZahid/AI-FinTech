@@ -52,7 +52,7 @@ div[data-testid="stTabs"] button { font-weight:600; }
 <div class="hero">
   <div class="eyebrow">Multi-agent investment research</div>
   <h1>📊 FinSight</h1>
-  <p>Understand listed companies through market data, financial evidence and six specialist AI agents.</p>
+  <p>Evidence-led company research with financial calculations, market analysis and specialist AI agents.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -72,7 +72,7 @@ def get_orchestrator():
 
 with st.sidebar:
     st.markdown("### 🔎 Analyse a company")
-    st.caption("Enter a stock ticker. If you know its Yahoo Finance suffix, include it (for example, FFC.KA).")
+    st.caption("Enter a ticker. If you know its Yahoo Finance suffix, include it (for example, FFC.KA).")
     ticker = st.text_input(
         "Ticker symbol",
         placeholder="e.g. AAPL, MSFT, FFC.KA, MEBL.KA",
@@ -95,10 +95,10 @@ with st.sidebar:
         disabled=not bool(ticker),
     )
     st.divider()
-    st.markdown("**How it works**")
-    st.caption("Company Research → Fundamentals → Market Analysis → Technical Analysis → Risk Assessment → FinSight Report")
-    st.caption("Market data: Yahoo Finance · AI text: Groq GPT-OSS 120B with Gemini fallback")
-    st.caption("Educational research only; not a trading recommendation.")
+    st.markdown("**Research pipeline**")
+    st.caption("Company data → Olostep web research → Fundamentals → Market → Technicals → Risk → Detailed report")
+    st.caption("Market data: Yahoo Finance · Text AI: Groq with Gemini fallback · Web evidence: Olostep")
+    st.caption("Educational research only; not a personal trading recommendation.")
 
 
 if run:
@@ -109,19 +109,19 @@ if run:
 
     def on_progress(event):
         step = event["step"]
-        progress.progress(min(step / 6, 1.0), text=f"Agent {step} of 6 · {event['title']}")
+        progress.progress(min(step / 6, 1.0), text=f"Research stage {step} of 6 · {event['title']}")
         st.session_state.agent_status.append(event)
         with status_container:
             st.markdown(
                 f"<div class='agent-card'><div class='agent-title'>"
                 f"{'✓' if event['status'] == 'complete' else '◌'} "
-                f"Agent {step}: {event['title']}</div>"
+                f"{event['title']}</div>"
                 f"<div class='agent-detail'>{html.escape(str(event['detail']))}</div></div>",
                 unsafe_allow_html=True,
             )
 
     try:
-        with st.spinner("Collecting market data and coordinating the specialist agents..."):
+        with st.spinner("Collecting financial data, web evidence and specialist analysis..."):
             result = get_orchestrator().analyze(
                 ticker, horizon, risk_profile, on_progress
             )
@@ -132,17 +132,19 @@ if run:
             "risk_profile": risk_profile,
         }
         progress.progress(1.0, text="Research workflow complete")
-        st.success("Analysis completed. Review the company identity and data source before using the report.")
+        st.success("Research completed. Check listing identity, evidence sources and data dates before relying on conclusions.")
         if result.get("analysis_status") == "partial":
-            st.warning("This report is partial because one or more AI components could not complete. Review the agent warnings and do not treat missing sections as positive findings.")
+            st.warning("This report is partial because one or more components could not complete. Review the warnings and do not treat missing sections as positive findings.")
             for warning in result.get("agent_errors", []):
                 st.caption("• " + warning)
+        if result.get("web_research_status") in ("disabled", "unavailable"):
+            st.info("Olostep web research was not available for this run. The report should disclose this limitation.")
     except Exception as exc:
         st.session_state.analysis_results = None
         st.error(f"Analysis could not be completed: {exc}")
         st.info(
-            "Check the ticker format, Yahoo Finance coverage, internet connection and Groq configuration. "
-            "A ticker that is not covered by Yahoo Finance cannot be analysed reliably by this data pipeline."
+            "Check the ticker format, Yahoo Finance coverage, internet connection and provider configuration. "
+            "A ticker not covered by the connected market-data source cannot be analysed reliably by this pipeline."
         )
 
 
@@ -185,14 +187,15 @@ if results:
         f"Risk comfort: {settings.get('risk_profile', '—')}"
     )
 
-    with st.expander("How the six agents worked", expanded=False):
+    with st.expander("Research workflow details", expanded=False):
         agent_items = [
-            ("1", "Company Research", "Resolved the ticker and collected company facts and price history."),
-            ("2", "Fundamental Analysis", "Reviewed available financial statements and valuation figures."),
-            ("3", "Market Analysis", "Calculated historical trend, momentum and volatility indicators."),
-            ("4", "Technical Analysis", "Calculated RSI, MACD, moving averages, Bollinger Bands and ATR."),
-            ("5", "Risk Assessment", "Identified evidence-backed risks and missing information."),
-            ("6", "FinSight Report", "Combined all evidence into one beginner-friendly research report."),
+            ("1", "Company Research", "Resolved the listing and collected available company facts, statements and prices."),
+            ("2", "Olostep Web Research", "Searched for filings, issuer material, exchange disclosures and industry evidence."),
+            ("3", "Fundamental Analysis", "Reviewed profitability, financial position, cash flow and valuation data."),
+            ("4", "Market Analysis", "Calculated historical trend, returns and volatility."),
+            ("5", "Technical Analysis", "Calculated RSI, MACD, moving averages, Bollinger Bands and ATR."),
+            ("6", "Risk Assessment", "Separated evidence-backed risks from unassessed risks."),
+            ("7", "FinSight Report", "Prepared the detailed 15-section research document."),
         ]
         cols = st.columns(3)
         for col, (num, name, detail) in zip(cols, agent_items):
@@ -210,6 +213,19 @@ if results:
 
     with tabs[0]:
         st.markdown(results.get("final_report", "The report was not returned."))
+        sources = results.get("research_sources", [])
+        with st.expander(f"External research sources ({len(sources)})", expanded=False):
+            if sources:
+                for index, source in enumerate(sources, start=1):
+                    st.markdown(
+                        f"{index}. **[{source.get('title', 'Source')}]({source.get('url', '')})**  "
+                        f"— {source.get('source_type', 'source type not classified')}  "
+                        f"— Retrieved: {source.get('retrieved_at', 'date unavailable')}"
+                    )
+                    if source.get("description"):
+                        st.caption(source["description"])
+            else:
+                st.caption("No external research sources were collected for this run.")
         pdf = build_pdf_report(results, settings)
         c1, c2 = st.columns(2)
         with c1:
@@ -348,8 +364,8 @@ if results:
 else:
     st.markdown("## Start your research")
     st.write(
-        "Enter a stock ticker in the sidebar to run the six-agent workflow. "
-        "You can also start a general investing conversation below."
+        "Enter a stock ticker in the sidebar to run the research workflow. "
+        "The report includes financial analysis, source evidence, risk assessment and data limitations."
     )
     for msg in st.session_state.chat_messages:
         with st.chat_message(msg["role"]):
