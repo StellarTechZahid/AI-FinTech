@@ -10,9 +10,12 @@ class AIProviderRouter:
 
     def __init__(self, providers=None):
         load_dotenv()
-        configured = os.getenv("AI_PROVIDER_ORDER", "groq,gemini")
-        self.provider_names = [p.strip().lower() for p in configured.split(",") if p.strip()]
         self._provider_factories = providers or self.PROVIDERS
+        if providers is not None:
+            self.provider_names = list(providers.keys())
+        else:
+            configured = os.getenv("AI_PROVIDER_ORDER", "groq,gemini")
+            self.provider_names = [p.strip().lower() for p in configured.split(",") if p.strip()]
         self._instances = {}
         self.last_provider = None
         self.last_errors = []
