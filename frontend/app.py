@@ -52,7 +52,7 @@ div[data-testid="stTabs"] button { font-weight:600; }
 <div class="hero">
   <div class="eyebrow">Multi-agent investment research</div>
   <h1>📊 FinSight</h1>
-  <p>Understand listed companies through market data, financial evidence and six specialist AI agents.</p>
+  <p>Evidence-led company research with financial calculations, market analysis and specialist AI agents.</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -72,7 +72,7 @@ def get_orchestrator():
 
 with st.sidebar:
     st.markdown("### 🔎 Analyse a company")
-    st.caption("Enter a stock ticker. If you know its Yahoo Finance suffix, include it (for example, FFC.KA).")
+    st.caption("Enter a ticker. If you know its Yahoo Finance suffix, include it (for example, FFC.KA).")
     ticker = st.text_input(
         "Ticker symbol",
         placeholder="e.g. AAPL, MSFT, FFC.KA, MEBL.KA",
@@ -88,6 +88,13 @@ with st.sidebar:
         ["Low — I prefer stability", "Medium — I can accept some ups and downs", "High — I can accept large ups and downs"],
         index=1,
     )
+    uploaded_documents = st.file_uploader(
+        "Upload annual / quarterly reports (optional)",
+        type=["pdf", "png", "jpg", "jpeg", "webp"],
+        accept_multiple_files=True,
+        help="Gemini will inspect up to 3 PDFs or statement images. Files are sent to the Gemini API for analysis.",
+    )
+    st.caption("Upload up to 3 company reports or scanned statement images for Gemini document analysis.")
     run = st.button(
         "🚀 Run stock analysis",
         type="primary",
@@ -95,10 +102,10 @@ with st.sidebar:
         disabled=not bool(ticker),
     )
     st.divider()
-    st.markdown("**How it works**")
-    st.caption("Company Research → Fundamentals → Market Analysis → Technical Analysis → Risk Assessment → FinSight Report")
-    st.caption("Market data: Yahoo Finance · AI explanations: Google Gemini")
-    st.caption("Educational research only; not a trading recommendation.")
+    st.markdown("**Research pipeline**")
+    st.caption("Company data → Olostep web research → Fundamentals → Market → Technicals → Risk → Detailed report")
+    st.caption("Market data: Yahoo Finance · Text AI: Groq with Gemini fallback · Web evidence: Olostep")
+    st.caption("Educational research only; not a personal trading recommendation.")
 
 
 if run:
@@ -109,21 +116,25 @@ if run:
 
     def on_progress(event):
         step = event["step"]
-        progress.progress(min(step / 6, 1.0), text=f"Agent {step} of 6 · {event['title']}")
+        progress.progress(min(step / 6, 1.0), text=f"Research stage {step} of 6 · {event['title']}")
         st.session_state.agent_status.append(event)
         with status_container:
             st.markdown(
                 f"<div class='agent-card'><div class='agent-title'>"
                 f"{'✓' if event['status'] == 'complete' else '◌'} "
-                f"Agent {step}: {event['title']}</div>"
+                f"{event['title']}</div>"
                 f"<div class='agent-detail'>{html.escape(str(event['detail']))}</div></div>",
                 unsafe_allow_html=True,
             )
 
     try:
-        with st.spinner("Collecting market data and coordinating the specialist agents..."):
+        with st.spinner("Collecting financial data, web evidence and specialist analysis..."):
             result = get_orchestrator().analyze(
-                ticker, horizon, risk_profile, on_progress
+                ticker, horizon, risk_profile, on_progress,
+                uploaded_documents=[
+                    {"name": file.name, "mime_type": file.type, "content": file.getvalue()}
+                    for file in (uploaded_documents or [])[:3]
+                ],
             )
         st.session_state.analysis_results = result
         st.session_state.analysis_settings = {
@@ -132,13 +143,21 @@ if run:
             "risk_profile": risk_profile,
         }
         progress.progress(1.0, text="Research workflow complete")
-        st.success("Analysis completed. Review the company identity and data source before using the report.")
+        st.success("Research completed. Check listing identity, evidence sources and data dates before relying on conclusions.")
+        if result.get("analysis_status") == "partial":
+            st.warning("This report is partial because one or more components could not complete. Review the warnings and do not treat missing sections as positive findings.")
+            for warning in result.get("agent_errors", []):
+                st.caption("• " + warning)
+        if result.get("web_research_status") in ("disabled", "unavailable"):
+            st.info("Olostep web research was not available for this run. The report should disclose this limitation.")
+        if result.get("document_analysis_status") in ("disabled", "unavailable", "partial"):
+            st.warning("Some uploaded documents could not be analysed by Gemini. Check the report limitations before relying on extracted figures.")
     except Exception as exc:
         st.session_state.analysis_results = None
         st.error(f"Analysis could not be completed: {exc}")
         st.info(
-            "Check the ticker format, Yahoo Finance coverage, internet connection and Gemini configuration. "
-            "A ticker that is not covered by Yahoo Finance cannot be analysed reliably by this data pipeline."
+            "Check the ticker format, Yahoo Finance coverage, internet connection and provider configuration. "
+            "A ticker not covered by the connected market-data source cannot be analysed reliably by this pipeline."
         )
 
 
@@ -181,14 +200,16 @@ if results:
         f"Risk comfort: {settings.get('risk_profile', '—')}"
     )
 
-    with st.expander("How the six agents worked", expanded=False):
+    with st.expander("Research workflow details", expanded=False):
         agent_items = [
-            ("1", "Company Research", "Resolved the ticker and collected company facts and price history."),
-            ("2", "Fundamental Analysis", "Reviewed available financial statements and valuation figures."),
-            ("3", "Market Analysis", "Calculated historical trend, momentum and volatility indicators."),
-            ("4", "Technical Analysis", "Calculated RSI, MACD, moving averages, Bollinger Bands and ATR."),
-            ("5", "Risk Assessment", "Identified evidence-backed risks and missing information."),
-            ("6", "FinSight Report", "Combined all evidence into one beginner-friendly research report."),
+            ("1", "Company Research", "Resolved the listing and collected available company facts, statements and prices."),
+            ("2", "Olostep Web Research", "Searched for filings, issuer material, exchange disclosures and industry evidence."),
+            ("3", "Gemini Document Analysis", "Read uploaded PDF reports and statement images, with page-level evidence extraction."),
+            ("4", "Fundamental Analysis", "Reviewed profitability, financial position, cash flow and valuation data."),
+            ("5", "Market Analysis", "Calculated historical trend, returns and volatility."),
+            ("6", "Technical Analysis", "Calculated RSI, MACD, moving averages, Bollinger Bands and ATR."),
+            ("7", "Risk Assessment", "Separated evidence-backed risks from unassessed risks."),
+            ("8", "FinSight Report", "Prepared the detailed 15-section research document."),
         ]
         cols = st.columns(3)
         for col, (num, name, detail) in zip(cols, agent_items):
@@ -205,7 +226,32 @@ if results:
     ])
 
     with tabs[0]:
+        provider = results.get("report_provider")
+        if provider:
+            st.caption("Final report generated by: " + str(provider).upper())
+        missing_sections = results.get("report_missing_sections", [])
+        if missing_sections:
+            st.warning("The report writer could not complete these sections: " + ", ".join(map(str, missing_sections)))
         st.markdown(results.get("final_report", "The report was not returned."))
+        documents = results.get("document_evidence", [])
+        if documents:
+            with st.expander(f"Gemini document extractions ({len(documents)})", expanded=False):
+                for document in documents:
+                    st.markdown("**" + document.get("file_name", "Uploaded document") + "** · " + document.get("processing_model", "Gemini"))
+                    st.json(document.get("extraction", {}))
+        sources = results.get("research_sources", [])
+        with st.expander(f"External research sources ({len(sources)})", expanded=False):
+            if sources:
+                for index, source in enumerate(sources, start=1):
+                    st.markdown(
+                        f"{index}. **[{source.get('title', 'Source')}]({source.get('url', '')})**  "
+                        f"— {source.get('source_type', 'source type not classified')}  "
+                        f"— Retrieved: {source.get('retrieved_at', 'date unavailable')}"
+                    )
+                    if source.get("description"):
+                        st.caption(source["description"])
+            else:
+                st.caption("No external research sources were collected for this run.")
         pdf = build_pdf_report(results, settings)
         c1, c2 = st.columns(2)
         with c1:
@@ -260,7 +306,16 @@ if results:
             ("Shareholders' equity", "stockholders_equity"),
             ("Operating cash flow", "operating_cashflow"),
             ("P/E ratio", "trailing_pe"),
+            ("Forward P/E", "forward_pe"),
+            ("Price / Book", "price_to_book"),
+            ("Price / Sales", "price_to_sales"),
+            ("EV / EBITDA", "enterprise_to_ebitda"),
+            ("Return on assets", "return_on_assets"),
+            ("Current ratio", "current_ratio"),
+            ("Quick ratio", "quick_ratio"),
+            ("Beta", "beta"),
             ("Dividend yield", "dividend_yield"),
+            ("Dividend rate", "dividend_rate"),
             ("Profit margin", "profit_margins"),
         ]
         available = [(label, data[key]) for label, key in financial_keys if data.get(key) is not None]
@@ -276,6 +331,21 @@ if results:
         else:
             st.warning("No fundamental financial statement figures were returned by the connected data source.")
         st.markdown(results.get("fundamental_analysis", ""))
+        document_metrics = results.get("document_metrics", {})
+        if document_metrics.get("periods"):
+            with st.expander("Python-calculated metrics from uploaded reports", expanded=True):
+                for period in document_metrics["periods"]:
+                    st.markdown("**" + period.get("period", "Period not stated") + "**")
+                    st.json({
+                        "currency": period.get("currency"),
+                        "statement_values": period.get("values", {}),
+                        "calculated_metrics": period.get("calculated_metrics", {}),
+                        "source_pages": period.get("source_pages", {}),
+                    })
+                if document_metrics.get("limitations"):
+                    st.warning(" · ".join(document_metrics["limitations"]))
+        elif document_metrics.get("limitations"):
+            st.info("Uploaded-report calculations: " + " · ".join(document_metrics["limitations"]))
 
     with tabs[3]:
         st.markdown("### Historical share-price movement")
@@ -289,7 +359,11 @@ if results:
                 "sma_20": "20-day average",
                 "sma_50": "50-day average",
                 "rsi_14": "14-day RSI",
-                "period_price_return_percent": "Period return (%)",
+                "period_price_return_percent": "Full-history return (%)",
+                "one_year_price_return_percent": "1-year return (%)",
+                "three_year_price_return_percent": "3-year return (%)",
+                "five_year_price_return_percent": "5-year return (%)",
+                "maximum_drawdown_percent": "Maximum drawdown (%)",
                 "annualized_historical_volatility_percent": "Annualized volatility (%)",
             }
             cols = st.columns(3)
@@ -344,8 +418,8 @@ if results:
 else:
     st.markdown("## Start your research")
     st.write(
-        "Enter a stock ticker in the sidebar to run the six-agent workflow. "
-        "You can also start a general investing conversation below."
+        "Enter a stock ticker in the sidebar to run the research workflow. "
+        "The report includes financial analysis, source evidence, risk assessment and data limitations."
     )
     for msg in st.session_state.chat_messages:
         with st.chat_message(msg["role"]):

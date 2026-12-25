@@ -1,46 +1,26 @@
 import os
-
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
 
 class GeminiService:
-    """One shared connection to the Gemini API for all FinSight agents."""
+    """Optional Gemini text provider used as a fallback."""
+    DEFAULT_MODEL = "gemini-2.5-flash"
 
     def __init__(self):
         load_dotenv()
         api_key = os.getenv("GEMINI_API_KEY")
-        self.model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
-
+        self.model = (os.getenv("GEMINI_MODEL") or self.DEFAULT_MODEL).strip()
         if not api_key:
-            raise ValueError(
-                "GEMINI_API_KEY is missing. Add it to your local .env file "
-                "or your deployment secrets."
-            )
+            raise ValueError("GEMINI_API_KEY is missing.")
         if not self.model:
-            raise ValueError("GEMINI_MODEL is empty. Set a valid Gemini model name.")
-
-        # Retry temporary capacity, rate-limit and server errors with backoff.
-        # The SDK counts the initial request as one of these attempts.
-        self.__client = genai.Client(
-            api_key=api_key,
-            http_options=types.HttpOptions(
-                retry_options=types.HttpRetryOptions(
-                    attempts=8,
-                    initial_delay=2.0,
-                    max_delay=30.0,
-                    exp_base=2.0,
-                    jitter=1.0,
-                    http_status_codes=[408, 429, 500, 502, 503, 504, 529],
-                )
-            ),
-        )
+            raise ValueError("GEMINI_MODEL is empty.")
+        self._client = genai.Client(api_key=api_key)
 
     def generate_response(self, system_prompt, user_prompt, max_completion_tokens=1200):
-        """Send one prompt to Gemini and return its text response."""
         try:
-            response = self.__client.models.generate_content(
+            response = self._client.models.generate_content(
                 model=self.model,
                 contents=user_prompt,
                 config=types.GenerateContentConfig(
@@ -50,8 +30,13 @@ class GeminiService:
                 ),
             )
             answer = response.text
-            if not answer:
+            if not answer or not answer.strip():
                 raise RuntimeError("Gemini returned an empty response.")
             return answer.strip()
         except Exception as exc:
-            raise RuntimeError(f"Gemini API request failed: {exc}") from exc
+            status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
+            category = f" (status {status})" if status else ""
+            raise RuntimeError(
+                f"Gemini request failed{category}: {exc.__class__.__name__}. "
+                "Check the model, API key, account limits and network."
+            ) from exc

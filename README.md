@@ -1,95 +1,72 @@
 # FinSight — Multi-Agent Investment Research System
 
-FinSight is an intermediate-level Python OOP and Streamlit project that helps beginners understand listed companies through source-backed market data and six specialist AI agents.
+FinSight is a Python OOP and Streamlit equity-research prototype combining market data, deterministic calculations, source-backed web research and specialist AI agents. It separates source facts, Python calculations, AI interpretation and unavailable evidence.
 
-## Six-agent architecture
+## Specialist workflow
+1. **Company Research** — resolves the requested listing and collects company facts, reported statements and historical prices.
+2. **Web Research (Olostep)** — searches for company filings, investor-relations material, exchange disclosures and industry context; stores source URLs and scraped evidence excerpts.
+3. **Gemini Document Analysis** — optionally reads uploaded annual/quarterly report PDFs and scanned statement images, extracting line items with page references.
+4. **Fundamental Analysis** — explains profitability, revenue, debt, cash flow, valuation and missing statement data.
+5. **Market Analysis** — measures historical performance, returns, moving averages and volatility.
+6. **Technical Analysis** — calculates RSI, MACD, EMA/SMA, Bollinger Bands and ATR in Python.
+7. **Risk Assessment** — separates evidence-backed risks from items that cannot be assessed.
+8. **FinSight Report** — produces a detailed, 15-section research document with a source register, limitations and qualitative scenarios.
 
-1. **Company Research Agent** — resolves the Yahoo Finance symbol, checks the returned company/security identity, and gathers available company facts, statements and daily price history.
-2. **Fundamental Analysis Agent** — explains profitability, revenue, debt, cash flow, valuation and dividends in beginner-friendly language.
-3. **Market Analysis Agent** — measures historical price performance, moving averages, returns and volatility.
-4. **Technical Analysis Agent** — calculates RSI, MACD, EMA/SMA, Bollinger Bands and ATR from price history using Python.
-5. **Risk Assessment Agent** — separates evidence-backed business/financial/market risks from unknowns and data-quality limitations.
-6. **FinSight Report Agent** — combines the verified source data and specialist findings into one coherent report for a reader who is new to investing.
+The optional FinSight Chat Assistant answers follow-up questions. The workflow uses custom Python classes rather than LangChain, CrewAI, LangGraph or AutoGen.
 
-The optional **FinSight Chat Assistant** answers follow-up questions and explains financial concepts.
+## AI provider architecture
+- **Groq / GPT-OSS 120B** — primary text reasoning provider by default.
+- **Gemini** — fallback text provider when Groq fails.
+- **Olostep** — web search and page extraction; it is a research/data source, not another LLM.
+- **Gemini multimodal document analysis** — optional extraction from user-uploaded PDFs and statement images. Files are uploaded to the Gemini API for processing; FinSight requests deletion after extraction.
 
-## What a FinSight report includes
+Set `AI_PROVIDER_ORDER=groq,gemini` to use Groq first. Each request is handled by the first provider that succeeds. Provider context windows and token quotas are not combined. API keys from separate accounts must not be used to bypass provider limits or terms.
 
-- A one-minute research summary and an evidence-based research stance.
-- Company identity and a plain-language business overview, only when supported by source data.
-- Financial health: revenue, profit, EPS, assets, debt, equity and cash flow when available.
-- Valuation explanation and explicit warnings when the data is insufficient.
-- Historical share-price performance and a separate technical-analysis section.
-- Evidence-backed risks, unknowns, a beginner glossary and a due-diligence checklist.
-- Clear distinction between "not enough evidence" and "the company is fundamentally weak".
+## Detailed report design
+The report includes executive summary; company and industry overview; financial performance; balance sheet; cash flow; profitability; valuation; market performance; technical analysis; risk; competitive position; growth outlook; bull/base/bear framework; investment thesis; methodology, limitations and source register. It does not invent a DCF, fair value, forecasts or multi-year trends when required inputs are missing.
 
-The report's research stance is educational (for example, "Worth further research", "Wait — important information is missing", or "Avoid relying on this analysis"). It is not a personalized buy/sell instruction.
-
-## Ticker resolution and data quality
-
-- Yahoo Finance search is used to discover exchange-qualified symbols when a user enters an unsuffixed ticker.
-- Ambiguous matches require the full symbol; the app should not silently choose a different company.
-- The app never infers exchange, country, currency or company activity from a ticker suffix.
-- Company identity, security type, exchange and currency are surfaced only when returned by the connected source.
+## Data quality and research rules
+- Yahoo Finance search discovers exchange-qualified symbols; ambiguous symbols require the full listing.
+- Company identity, exchange, country, currency and security type are surfaced only when returned by the source.
 - Missing statement fields remain unavailable; they are never filled with zero or AI guesses.
-- Statement periods and quote dates are distinguished. Values from different periods must not be compared as if they were contemporaneous.
-- Yahoo Finance coverage varies by exchange and listing. FinSight cannot guarantee coverage of every global market.
+- Statement periods and quote dates are distinguished.
+- Historical indicators describe past prices and are not forecasts.
+- Olostep search results are treated as untrusted evidence. Prefer official company, exchange and regulator sources; cite source URLs and disclose source/date limitations.
+- Yahoo Finance coverage varies by exchange and instrument. For PSX listings, verify key figures against PSX disclosures and issuer annual/quarterly reports.
 
-## Python OOP concepts
-
-- **Abstraction:** `BaseAgent` defines the common abstract `execute()` interface.
-- **Inheritance:** each specialist agent inherits from `BaseAgent`.
-- **Polymorphism:** each agent implements its own `execute()` behaviour.
-- **Encapsulation:** `GeminiService` encapsulates the API client.
-- **Composition:** `Orchestrator` coordinates specialist agent objects.
-- **Separation of concerns:** Python calculates numerical indicators; AI explains the results in plain language.
-
-## How the Python OOP design works
-
-- **Class and object:** each agent is a class; the orchestrator creates and uses agent objects.
-- **Abstraction:** `BaseAgent` is an abstract parent class. It requires every agent to implement `execute()`.
-- **Inheritance:** the six agents inherit common behaviour from `BaseAgent`.
-- **Polymorphism:** each agent has its own `execute()` method for its own task.
-- **Encapsulation:** `GeminiService` keeps API communication in one place, so agents do not repeat API code.
-- **Composition:** `Orchestrator` contains the agent objects and runs them in order.
-
-### Simple project flow
-
-1. The user enters a ticker in Streamlit.
-2. Company Research collects available company and price data.
-3. Fundamental, Market and Technical agents study separate parts of the data.
-4. Risk Assessment explains possible risks and missing information.
-5. Report Agent combines the findings into one simple report.
-6. Streamlit displays the report and offers a PDF download.
-
-Each class has one clear responsibility. The workflow is managed by our own Python classes, without a large agent framework.
+## Financial calculations
+Python remains responsible for numeric calculations. AI explains supplied values; it must not silently recalculate or invent them. DCF and peer valuation require defensible cash-flow forecasts, WACC inputs, terminal assumptions, net debt, diluted shares and comparable-company data. If these are missing, the report states that intrinsic value was not calculated.
 
 ## Setup (Windows PowerShell)
-
 ```powershell
 python -m venv .venv
-.venv\Scripts\Activate.ps1
+.venv\\Scripts\\Activate.ps1
 pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Add your Gemini API key and a supported model ID to `.env`:
-
+Add your own keys to the local `.env` file:
 ```env
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
 GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.8-flash
+GEMINI_MODEL=gemini-2.5-flash
+AI_PROVIDER_ORDER=groq,gemini
+OLOSTEP_API_KEY=your_olostep_api_key
+OLOSTEP_ENABLED=true
+GEMINI_DOCUMENT_MODEL=gemini-2.5-flash
 ```
 
-Run from the repository root:
-
+Run:
 ```powershell
 python -m streamlit run frontend/app.py
 ```
 
-## Limitations and responsible use
+## Validation
+```powershell
+python -m compileall -q agents core frontend reports services
+python -m unittest discover -s tests -v
+```
 
-- Yahoo Finance is a third-party data source. Market data can be delayed, incomplete or incorrect.
-- Some markets and instruments have limited or no coverage; a valid exchange ticker may not have usable history or financial statements.
-- Financial statement availability, period and accounting labels vary by issuer.
-- Technical indicators are historical calculations, can produce false signals and do not predict future returns.
-- FinSight is an educational prototype, not personalized financial advice or a professional investment service. Verify important facts against official exchange disclosures and company filings. Investing involves risk, including loss of principal.
+## Security and limitations
+Keep `.env` local and use deployment secrets in hosted environments. Never commit API keys. If a key has ever been committed, revoke/rotate it. FinSight is an educational research prototype, not a licensed investment service or personalized financial advice. Market data can be delayed, incomplete or incorrect. Verify important facts against official company and exchange disclosures. Investing involves risk, including loss of principal.
