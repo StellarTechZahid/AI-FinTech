@@ -1,4 +1,5 @@
 import numpy as np
+import pandas as pd
 from agents.base_agent import BaseAgent
 
 
@@ -22,12 +23,26 @@ class MarketAgent(BaseAgent):
             rsi = 100.0 if ll == 0 and gl > 0 else (50.0 if ll == 0 else float(100 - 100/(1 + gl/ll)))
         else:
             rsi = None
+        latest_date = close.index[-1]
+
+        def trailing_return(years):
+            cutoff = latest_date - pd.DateOffset(years=years)
+            eligible = close.loc[close.index <= cutoff]
+            if eligible.empty or eligible.iloc[-1] == 0:
+                return None
+            return round(float((close.iloc[-1] / eligible.iloc[-1] - 1) * 100), 2)
+
+        drawdown = close / close.cummax() - 1
         metrics = {
             "latest_close": round(float(close.iloc[-1]), 2),
             "sma_20": round(float(sma20), 2),
             "sma_50": round(float(sma50), 2) if sma50 is not None else None,
             "rsi_14": round(float(rsi), 2) if rsi is not None else None,
             "period_price_return_percent": round(float((close.iloc[-1]/close.iloc[0]-1)*100), 2),
+            "one_year_price_return_percent": trailing_return(1),
+            "three_year_price_return_percent": trailing_return(3),
+            "five_year_price_return_percent": trailing_return(5),
+            "maximum_drawdown_percent": round(float(drawdown.min() * 100), 2),
             "annualized_historical_volatility_percent": round(float(daily_returns.std()*np.sqrt(252)*100), 2) if len(daily_returns)>1 else None,
             "observations": int(len(close)),
             "first_price_date": str(close.index[0].date()),
