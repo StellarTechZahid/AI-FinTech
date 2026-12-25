@@ -40,7 +40,7 @@ The report's research stance is educational (for example, "Worth further researc
 - **Abstraction:** `BaseAgent` defines the common abstract `execute()` interface.
 - **Inheritance:** each specialist agent inherits from `BaseAgent`.
 - **Polymorphism:** each agent implements its own `execute()` behaviour.
-- **Encapsulation:** `GeminiService` encapsulates the API client.
+- **Encapsulation:** `GroqService` encapsulates the API client.
 - **Composition:** `Orchestrator` coordinates specialist agent objects.
 - **Separation of concerns:** Python calculates numerical indicators; AI explains the results in plain language.
 
@@ -50,7 +50,7 @@ The report's research stance is educational (for example, "Worth further researc
 - **Abstraction:** `BaseAgent` is an abstract parent class. It requires every agent to implement `execute()`.
 - **Inheritance:** the six agents inherit common behaviour from `BaseAgent`.
 - **Polymorphism:** each agent has its own `execute()` method for its own task.
-- **Encapsulation:** `GeminiService` keeps API communication in one place, so agents do not repeat API code.
+- **Encapsulation:** `GroqService` keeps API communication in one place, so agents do not repeat API code.
 - **Composition:** `Orchestrator` contains the agent objects and runs them in order.
 
 ### Simple project flow
@@ -73,11 +73,13 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Add your Gemini API key and a supported model ID to `.env`:
+Add your Groq API key and a supported model ID to `.env`:
 
 ```env
-GEMINI_API_KEY=your_gemini_api_key
-GEMINI_MODEL=gemini-3.8-flash
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=openai/gpt-oss-120b
+GROQ_TIMEOUT_SECONDS=45
+GROQ_MAX_RETRIES=2
 ```
 
 Run from the repository root:
@@ -85,6 +87,12 @@ Run from the repository root:
 ```powershell
 python -m streamlit run frontend/app.py
 ```
+
+## AI provider and capacity
+
+FinSight uses Groq's GPT-OSS 120B model through one shared service. All agents share the same configured client and model. The SDK uses bounded retries and a request timeout; temporary provider failures are surfaced as component warnings where possible.
+
+Set the model and retry behaviour with GROQ_MODEL, GROQ_TIMEOUT_SECONDS and GROQ_MAX_RETRIES. Keep GROQ_API_KEY in your local .env file or deployment secret manager. Never commit .env or paste API keys into issues, source files or screenshots. Multiple API keys in one Groq organization do not multiply organization-level rate limits; use provider-supported plan capacity for higher throughput.
 
 ## Limitations and responsible use
 

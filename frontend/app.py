@@ -97,7 +97,7 @@ with st.sidebar:
     st.divider()
     st.markdown("**How it works**")
     st.caption("Company Research → Fundamentals → Market Analysis → Technical Analysis → Risk Assessment → FinSight Report")
-    st.caption("Market data: Yahoo Finance · AI explanations: Google Gemini")
+    st.caption("Market data: Yahoo Finance · AI explanations: Groq GPT-OSS 120B")
     st.caption("Educational research only; not a trading recommendation.")
 
 
@@ -133,11 +133,15 @@ if run:
         }
         progress.progress(1.0, text="Research workflow complete")
         st.success("Analysis completed. Review the company identity and data source before using the report.")
+        if result.get("analysis_status") == "partial":
+            st.warning("This report is partial because one or more AI components could not complete. Review the agent warnings and do not treat missing sections as positive findings.")
+            for warning in result.get("agent_errors", []):
+                st.caption("• " + warning)
     except Exception as exc:
         st.session_state.analysis_results = None
         st.error(f"Analysis could not be completed: {exc}")
         st.info(
-            "Check the ticker format, Yahoo Finance coverage, internet connection and Gemini configuration. "
+            "Check the ticker format, Yahoo Finance coverage, internet connection and Groq configuration. "
             "A ticker that is not covered by Yahoo Finance cannot be analysed reliably by this data pipeline."
         )
 

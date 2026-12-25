@@ -237,15 +237,21 @@ class ResearchAgent(BaseAgent):
         else:
             data["company_identity_status"] = "Company name returned by Yahoo Finance"
 
-        summary = self.ask_ai(
-            "You are a careful company research explainer. Use only the supplied facts. "
-            "Never infer a company's country or exchange from a ticker suffix. Never guess exchange suffixes for an unsuffixed ticker. "
-            "Never invent a business description, current news, financial figures or currency. "
-            "If identity, exchange, currency or business details are missing, label them unverified. "
-            "Explain the company only when the supplied company name and sector support it.",
-            f"Explain this listed company for a beginner. Clearly distinguish verified facts from missing information. "
-            f"Do not guess what the suffix means. Data: {data}",
-        )
+        try:
+            summary = self.ask_ai(
+                "You are a careful company research explainer. Use only the supplied facts. "
+                "Never infer a company's country or exchange from a ticker suffix. Never guess exchange suffixes for an unsuffixed ticker. "
+                "Never invent a business description, current news, financial figures or currency. "
+                "If identity, exchange, currency or business details are missing, label them unverified. "
+                "Explain the company only when the supplied company name and sector support it.",
+                f"Explain this listed company for a beginner. Clearly distinguish verified facts from missing information. "
+                f"Do not guess what the suffix means. Data: {data}",
+            )
+        except Exception:
+            summary = (
+                "The source data was collected, but the AI-written company summary is unavailable. "
+                "Use the verified fields below and confirm company identity through official sources."
+            )
         return {
             "ticker": resolved,
             "financial_data": data,
