@@ -111,4 +111,3 @@ class TechnicalAnalysisAgent(BaseAgent):
         except Exception:
             explanation = "AI interpretation is unavailable. The numerical indicators and rule-based observations above were calculated locally; they are not forecasts or buy/sell signals."
         return {"metrics": metrics, "interpretation": interpretation, "analysis": explanation}
-        return {"metrics": metrics, "interpretation": interpretation, "analysis": explanation}
