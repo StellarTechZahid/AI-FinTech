@@ -3,6 +3,7 @@ from datetime import datetime
 from services.ai_router import AIProviderRouter
 from services.olostep_research_service import OlostepResearchService
 from services.gemini_document_service import GeminiDocumentService
+from services.financial_metrics import calculate_document_metrics
 from agents.research_agent import ResearchAgent
 from agents.fundamental_agent import FundamentalAgent
 from agents.market_agent import MarketAgent
@@ -92,6 +93,8 @@ class Orchestrator:
 
         research_sources = web_research.get("sources", [])
         document_evidence = document_result.get("documents", [])
+        document_metrics = calculate_document_metrics(document_evidence)
+        context["document_metrics"] = document_metrics
 
         fundamental = run_optional(
             2, "Fundamental Analysis Agent",
@@ -149,6 +152,8 @@ class Orchestrator:
                 "risk_analysis": risk["analysis"],
                 "research_sources": research_sources,
                 "document_evidence": document_evidence,
+            "document_metrics": document_metrics,
+                "document_metrics": document_metrics,
                 "web_research_status": web_research.get("status"),
                 "document_analysis_status": document_result.get("status"),
             }),
