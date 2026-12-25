@@ -316,6 +316,21 @@ if results:
         else:
             st.warning("No fundamental financial statement figures were returned by the connected data source.")
         st.markdown(results.get("fundamental_analysis", ""))
+        document_metrics = results.get("document_metrics", {})
+        if document_metrics.get("periods"):
+            with st.expander("Python-calculated metrics from uploaded reports", expanded=True):
+                for period in document_metrics["periods"]:
+                    st.markdown("**" + period.get("period", "Period not stated") + "**")
+                    st.json({
+                        "currency": period.get("currency"),
+                        "statement_values": period.get("values", {}),
+                        "calculated_metrics": period.get("calculated_metrics", {}),
+                        "source_pages": period.get("source_pages", {}),
+                    })
+                if document_metrics.get("limitations"):
+                    st.warning(" · ".join(document_metrics["limitations"]))
+        elif document_metrics.get("limitations"):
+            st.info("Uploaded-report calculations: " + " · ".join(document_metrics["limitations"]))
 
     with tabs[3]:
         st.markdown("### Historical share-price movement")
