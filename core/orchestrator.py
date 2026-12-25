@@ -158,10 +158,18 @@ class Orchestrator:
                 "document_evidence": document_evidence,
                 "document_metrics": document_metrics,
                 "web_research_status": web_research.get("status"),
+            "web_research_errors": web_research.get("errors", []),
                 "document_analysis_status": document_result.get("status"),
+            "document_errors": document_result.get("errors", []),
             }),
             {"report": self._fallback_report(research, fundamental, market, technical, risk, web_research, document_result)},
         )
+
+        if report.get("missing_sections"):
+            errors.append(
+                "The final report is missing numbered section(s): "
+                + ", ".join(str(number) for number in report["missing_sections"])
+            )
 
         if errors:
             update(6, "FinSight Report Agent", f"Report ready with {len(errors)} component warning(s). Review the limitations below.", "complete")
