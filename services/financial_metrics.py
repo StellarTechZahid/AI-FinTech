@@ -11,7 +11,7 @@ ALIASES = {
     },
     "gross_profit": {"gross profit"},
     "operating_income": {"operating income", "operating profit"},
-    "net_income": {"net income", "profit for the year", "profit for the period"},
+    "net_income": {"net income", "profit for the year", "profit for the period", "profit after tax", "profit after taxation"},
     "basic_eps": {"basic earnings per share", "earnings per share basic", "basic eps"},
     "total_assets": {"total assets"},
     "total_equity": {"total equity", "total shareholders equity", "shareholders equity"},
@@ -25,6 +25,7 @@ ALIASES = {
     "capital_expenditure": {
         "capital expenditure", "purchase of property plant and equipment",
         "payments to acquire property plant and equipment", "purchase of fixed assets",
+        "additions to property plant and equipment",
     },
 }
 
