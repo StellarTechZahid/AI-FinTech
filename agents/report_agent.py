@@ -212,6 +212,7 @@ Python-calculated financial metrics from explicitly mapped statement line items:
         return {
             "report": report,
             "missing_sections": missing_sections,
+            "provider_used": getattr(self._ai_service, "last_provider", None),
         }
 
     @staticmethod
