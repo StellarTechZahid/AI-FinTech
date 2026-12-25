@@ -1,36 +1,39 @@
 # FinSight — Multi-Agent Investment Research System
 
-FinSight is a Python OOP and Streamlit research prototype combining market data, deterministic financial calculations and specialist AI agents. It explains listed companies while keeping missing data and source limitations visible.
+FinSight is a Python OOP and Streamlit equity-research prototype combining market data, deterministic calculations, source-backed web research and specialist AI agents. It separates source facts, Python calculations, AI interpretation and unavailable evidence.
 
-## Specialist agents
-1. **Company Research** — resolves Yahoo Finance symbols and collects available company facts, statements and prices.
-2. **Fundamental Analysis** — explains profitability, revenue, debt, cash flow, valuation and dividends.
-3. **Market Analysis** — measures historical performance, returns, moving averages and volatility.
-4. **Technical Analysis** — calculates RSI, MACD, EMA/SMA, Bollinger Bands and ATR in Python.
-5. **Risk Assessment** — separates evidence-backed risks from information that could not be verified.
-6. **FinSight Report** — consolidates findings into a readable report.
+## Specialist workflow
+1. **Company Research** — resolves the requested listing and collects company facts, reported statements and historical prices.
+2. **Web Research (Olostep)** — searches for company filings, investor-relations material, exchange disclosures and industry context; stores source URLs and scraped evidence excerpts.
+3. **Fundamental Analysis** — explains profitability, revenue, debt, cash flow, valuation and missing statement data.
+4. **Market Analysis** — measures historical performance, returns, moving averages and volatility.
+5. **Technical Analysis** — calculates RSI, MACD, EMA/SMA, Bollinger Bands and ATR in Python.
+6. **Risk Assessment** — separates evidence-backed risks from items that cannot be assessed.
+7. **FinSight Report** — produces a detailed, 15-section research document with a source register, limitations and qualitative scenarios.
 
-The optional **FinSight Chat Assistant** answers follow-up questions. The workflow uses custom Python classes rather than a heavyweight agent framework.
+The optional FinSight Chat Assistant answers follow-up questions. The workflow uses custom Python classes rather than LangChain, CrewAI, LangGraph or AutoGen.
 
-## Multi-provider AI architecture
-FinSight now supports a configurable text-provider fallback chain:
+## AI provider architecture
 - **Groq / GPT-OSS 120B** — primary text reasoning provider by default.
-- **Gemini** — optional secondary text provider if Groq is unavailable or a request fails.
+- **Gemini** — fallback text provider when Groq fails.
+- **Olostep** — web search and page extraction; it is a research/data source, not another LLM.
 
-Set **AI_PROVIDER_ORDER=groq,gemini** to use Groq first and Gemini as fallback. Reverse the order to prioritize Gemini. Each request is handled by the first provider that succeeds. Provider context windows and token quotas are not combined or added together. The router records provider failures without exposing API keys.
+Set `AI_PROVIDER_ORDER=groq,gemini` to use Groq first. Each request is handled by the first provider that succeeds. Provider context windows and token quotas are not combined. API keys from separate accounts must not be used to bypass provider limits or terms.
 
-This routing layer currently handles compatible text-generation tasks. Multimodal document/image analysis and web-source collection are separate capabilities and should use dedicated services rather than being forced through the text-only agent interface.
+## Detailed report design
+The report includes executive summary; company and industry overview; financial performance; balance sheet; cash flow; profitability; valuation; market performance; technical analysis; risk; competitive position; growth outlook; bull/base/bear framework; investment thesis; methodology, limitations and source register. It does not invent a DCF, fair value, forecasts or multi-year trends when required inputs are missing.
 
-## Data quality
+## Data quality and research rules
 - Yahoo Finance search discovers exchange-qualified symbols; ambiguous symbols require the full listing.
 - Company identity, exchange, country, currency and security type are surfaced only when returned by the source.
 - Missing statement fields remain unavailable; they are never filled with zero or AI guesses.
 - Statement periods and quote dates are distinguished.
 - Historical indicators describe past prices and are not forecasts.
-- Yahoo Finance coverage varies by exchange and instrument.
+- Olostep search results are treated as untrusted evidence. Prefer official company, exchange and regulator sources; cite source URLs and disclose source/date limitations.
+- Yahoo Finance coverage varies by exchange and instrument. For PSX listings, verify key figures against PSX disclosures and issuer annual/quarterly reports.
 
 ## Financial calculations
-Python should remain responsible for numeric calculations (ratios, returns, volatility and technical indicators). AI should explain calculated values, not invent or silently recalculate them. Future DCF and comparable-company valuation must expose assumptions, source dates, currency, diluted share count and sensitivity ranges.
+Python remains responsible for numeric calculations. AI explains supplied values; it must not silently recalculate or invent them. DCF and peer valuation require defensible cash-flow forecasts, WACC inputs, terminal assumptions, net debt, diluted shares and comparable-company data. If these are missing, the report states that intrinsic value was not calculated.
 
 ## Setup (Windows PowerShell)
 ```powershell
@@ -40,13 +43,15 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Add your own provider keys to the local .env file:
+Add your own keys to the local `.env` file:
 ```env
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
 GEMINI_API_KEY=your_gemini_api_key
 GEMINI_MODEL=gemini-2.5-flash
 AI_PROVIDER_ORDER=groq,gemini
+OLOSTEP_API_KEY=your_olostep_api_key
+OLOSTEP_ENABLED=true
 ```
 
 Run:
@@ -54,14 +59,11 @@ Run:
 python -m streamlit run frontend/app.py
 ```
 
-## Security
-Keep .env local and use deployment secret settings in hosted environments. Never commit API keys, paste them into issues, or include them in screenshots. If a key has ever been committed, revoke/rotate it even if the commit was later removed.
-
 ## Validation
 ```powershell
 python -m compileall -q agents core frontend reports services
 python -m unittest discover -s tests -v
 ```
 
-## Limitations
-FinSight is an educational research prototype, not a licensed investment service or personalized financial advice. Market data can be delayed, incomplete or incorrect. Verify important facts against official company and exchange disclosures. Investing involves risk, including loss of principal.
+## Security and limitations
+Keep `.env` local and use deployment secrets in hosted environments. Never commit API keys. If a key has ever been committed, revoke/rotate it. FinSight is an educational research prototype, not a licensed investment service or personalized financial advice. Market data can be delayed, incomplete or incorrect. Verify important facts against official company and exchange disclosures. Investing involves risk, including loss of principal.
