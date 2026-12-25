@@ -258,9 +258,3 @@ class ResearchAgent(BaseAgent):
             "history": history,
             "research_summary": summary,
         }
-        return {
-            "ticker": resolved,
-            "financial_data": data,
-            "history": history,
-            "research_summary": summary,
-        }
