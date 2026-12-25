@@ -1,0 +1,36 @@
+import unittest
+from unittest.mock import MagicMock
+
+from agents.report_agent import ReportAgent
+
+
+class ReportAgentTests(unittest.TestCase):
+    def test_generates_full_report_with_extended_token_budget(self):
+        service = MagicMock()
+        agent = ReportAgent("FinSight Report Agent", service)
+        agent.ask_ai = MagicMock(return_value="# FinSight — Equity Research Report\n\n## 1. Executive Summary")
+
+        result = agent.execute({
+            "ticker": "TEST",
+            "financial_data": {"company_name": "Test Company", "currency": "USD"},
+            "market_metrics": {"period_price_return_percent": 12.5},
+            "technical_metrics": {},
+            "research_sources": [{"title": "Annual report", "url": "https://example.com/report"}],
+        })
+
+        self.assertIn("Equity Research Report", result["report"])
+        kwargs = agent.ask_ai.call_args.kwargs
+        self.assertEqual(kwargs["max_completion_tokens"], 7000)
+        prompt = agent.ask_ai.call_args.args[1]
+        for heading in (
+            "## 1. Executive Summary",
+            "## 8. Valuation Assessment",
+            "## 14. Bull, Base and Bear Case Framework",
+            "## Sources and Evidence Register",
+        ):
+            self.assertIn(heading, prompt)
+        self.assertIn("https://example.com/report", prompt)
+
+
+if __name__ == "__main__":
+    unittest.main()
