@@ -2,6 +2,7 @@ from datetime import datetime
 
 from services.ai_router import AIProviderRouter
 from services.olostep_research_service import OlostepResearchService
+from services.gemini_document_service import GeminiDocumentService
 from agents.research_agent import ResearchAgent
 from agents.fundamental_agent import FundamentalAgent
 from agents.market_agent import MarketAgent
@@ -14,11 +15,15 @@ from agents.chat_agent import ChatAgent
 class Orchestrator:
     """Coordinates specialist agents and preserves partial results on AI failures."""
 
-    def __init__(self, ai_service=None, web_research_service=None):
+    def __init__(self, ai_service=None, web_research_service=None, document_service=None):
         self.ai_service = ai_service if ai_service is not None else AIProviderRouter()
         self.web_research_service = (
             web_research_service if web_research_service is not None
             else OlostepResearchService()
+        )
+        self.document_service = (
+            document_service if document_service is not None
+            else GeminiDocumentService()
         )
         self.research_agent = ResearchAgent("Company Research Agent", self.ai_service)
         self.fundamental_agent = FundamentalAgent("Fundamental Analysis Agent", self.ai_service)
@@ -28,7 +33,10 @@ class Orchestrator:
         self.report_agent = ReportAgent("Final Report Agent", self.ai_service)
         self.chat_agent = ChatAgent("FinSight Assistant", self.ai_service)
 
-    def analyze(self, ticker, horizon="Long term", risk_profile="Moderate", progress_callback=None):
+    def analyze(
+        self, ticker, horizon="Long term", risk_profile="Moderate",
+        progress_callback=None, uploaded_documents=None,
+    ):
         ticker = ticker.strip().upper()
         if not ticker:
             raise ValueError("Ticker cannot be empty.")
@@ -61,8 +69,6 @@ class Orchestrator:
             "risk_profile": risk_profile,
         }
 
-        # Web research is optional: the report explicitly discloses when it is disabled
-        # or returns no usable evidence. It never replaces the numerical market-data source.
         web_research = run_optional(
             1, "Olostep Web Research",
             "Searching company filings, investor relations, exchange disclosures and industry sources.",
@@ -72,12 +78,20 @@ class Orchestrator:
                 financial_data.get("exchange"),
                 financial_data.get("country"),
             ),
-            {
-                "enabled": False, "status": "unavailable", "sources": [],
-                "message": "Olostep research could not be completed.",
-            },
+            {"enabled": False, "status": "unavailable", "sources": [], "message": "Olostep research failed."},
         )
+
+        document_result = run_optional(
+            1, "Gemini Document Analysis",
+            "Reading uploaded annual reports, financial statements and scanned pages with Gemini.",
+            lambda: self.document_service.analyze_documents(uploaded_documents or []),
+            {"status": "unavailable", "documents": [], "message": "Gemini document analysis failed."},
+        ) if uploaded_documents else {
+            "status": "skipped", "documents": [], "message": "No documents uploaded."
+        }
+
         research_sources = web_research.get("sources", [])
+        document_evidence = document_result.get("documents", [])
 
         fundamental = run_optional(
             2, "Fundamental Analysis Agent",
@@ -134,9 +148,11 @@ class Orchestrator:
                 "technical_interpretation": technical.get("interpretation", []),
                 "risk_analysis": risk["analysis"],
                 "research_sources": research_sources,
+                "document_evidence": document_evidence,
                 "web_research_status": web_research.get("status"),
+                "document_analysis_status": document_result.get("status"),
             }),
-            {"report": self._fallback_report(research, fundamental, market, technical, risk, web_research)},
+            {"report": self._fallback_report(research, fundamental, market, technical, risk, web_research, document_result)},
         )
 
         if errors:
@@ -150,6 +166,8 @@ class Orchestrator:
             "research_summary": research.get("research_summary", "Company summary unavailable."),
             "research_sources": research_sources,
             "web_research_status": web_research.get("status"),
+            "document_evidence": document_evidence,
+            "document_analysis_status": document_result.get("status"),
             "fundamental_analysis": fundamental["analysis"],
             "market_metrics": market.get("metrics", {}),
             "market_analysis": market["analysis"],
@@ -165,12 +183,16 @@ class Orchestrator:
         }
 
     @staticmethod
-    def _fallback_report(research, fundamental, market, technical, risk, web_research):
+    def _fallback_report(research, fundamental, market, technical, risk, web_research, document_result):
         data = research.get("financial_data", {})
         source_lines = "\n".join(
             f"- {item.get('title', 'Source')}: {item.get('url', 'URL unavailable')}"
             for item in web_research.get("sources", [])
         ) or "No external web sources were collected."
+        document_lines = "\n".join(
+            f"- {item.get('file_name', 'Uploaded document')}: extraction captured."
+            for item in document_result.get("documents", [])
+        ) or "No uploaded documents were analysed."
         return (
             f"# FinSight Stock Report — {research.get('ticker', 'Unknown')}\n\n"
             "## Research status\n"
@@ -181,13 +203,15 @@ class Orchestrator:
             f"- Currency: {data.get('currency') or 'Not available'}\n"
             f"- Historical data date: {data.get('data_as_of') or 'Not available'}\n"
             f"- Data source: {data.get('data_source') or 'Not identified'}\n"
-            f"- Olostep status: {web_research.get('status', 'unavailable')}\n\n"
+            f"- Olostep status: {web_research.get('status', 'unavailable')}\n"
+            f"- Gemini document status: {document_result.get('status', 'unavailable')}\n\n"
             f"## Company research\n{research.get('research_summary', 'Unavailable')}\n\n"
             f"## Fundamental analysis\n{fundamental.get('analysis', 'Unavailable')}\n\n"
             f"## Market analysis\n{market.get('analysis', 'Unavailable')}\n\n"
             f"## Technical analysis\n{technical.get('analysis', 'Unavailable')}\n\n"
             f"## Risk assessment\n{risk.get('analysis', 'Unavailable')}\n\n"
             f"## Sources collected\n{source_lines}\n\n"
+            f"## Uploaded documents\n{document_lines}\n\n"
             "## Important limitation\n"
             "One or more components did not complete. Verify all figures against official company and exchange disclosures. "
             "Historical data does not predict future returns. Investing involves risk."
