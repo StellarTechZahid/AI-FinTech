@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from services.ai_router import AIProviderRouter
+from services.olostep_research_service import OlostepResearchService
 from agents.research_agent import ResearchAgent
 from agents.fundamental_agent import FundamentalAgent
 from agents.market_agent import MarketAgent
@@ -13,8 +14,12 @@ from agents.chat_agent import ChatAgent
 class Orchestrator:
     """Coordinates specialist agents and preserves partial results on AI failures."""
 
-    def __init__(self, ai_service=None):
+    def __init__(self, ai_service=None, web_research_service=None):
         self.ai_service = ai_service if ai_service is not None else AIProviderRouter()
+        self.web_research_service = (
+            web_research_service if web_research_service is not None
+            else OlostepResearchService()
+        )
         self.research_agent = ResearchAgent("Company Research Agent", self.ai_service)
         self.fundamental_agent = FundamentalAgent("Fundamental Analysis Agent", self.ai_service)
         self.market_agent = MarketAgent("Market Analysis Agent", self.ai_service)
@@ -46,17 +51,33 @@ class Orchestrator:
                 update(step, title, message, "error")
                 return fallback
 
-        # Data collection is foundational: without verified price history there is no
-        # defensible analysis. ResearchAgent itself degrades gracefully if only its
-        # optional AI-written company summary fails.
         update(1, "Company Research Agent", f"Verifying {ticker} and collecting company facts, financial statements and price history.")
         research = self.research_agent.execute({"ticker": ticker})
+        financial_data = research["financial_data"]
         context = {
             "ticker": research["ticker"],
-            "financial_data": research["financial_data"],
+            "financial_data": financial_data,
             "horizon": horizon,
             "risk_profile": risk_profile,
         }
+
+        # Web research is optional: the report explicitly discloses when it is disabled
+        # or returns no usable evidence. It never replaces the numerical market-data source.
+        web_research = run_optional(
+            1, "Olostep Web Research",
+            "Searching company filings, investor relations, exchange disclosures and industry sources.",
+            lambda: self.web_research_service.search_company(
+                financial_data.get("company_name") or research["ticker"],
+                research["ticker"],
+                financial_data.get("exchange"),
+                financial_data.get("country"),
+            ),
+            {
+                "enabled": False, "status": "unavailable", "sources": [],
+                "message": "Olostep research could not be completed.",
+            },
+        )
+        research_sources = web_research.get("sources", [])
 
         fundamental = run_optional(
             2, "Fundamental Analysis Agent",
@@ -101,7 +122,7 @@ class Orchestrator:
 
         report = run_optional(
             6, "FinSight Report Agent",
-            "Turning the verified evidence and specialist findings into one beginner-friendly investment research report.",
+            "Preparing the detailed 15-section equity research report with source evidence, scenarios and limitations.",
             lambda: self.report_agent.execute({
                 **context,
                 "market_metrics": market.get("metrics", {}),
@@ -112,19 +133,23 @@ class Orchestrator:
                 "technical_analysis": technical["analysis"],
                 "technical_interpretation": technical.get("interpretation", []),
                 "risk_analysis": risk["analysis"],
+                "research_sources": research_sources,
+                "web_research_status": web_research.get("status"),
             }),
-            {"report": self._fallback_report(research, fundamental, market, technical, risk)},
+            {"report": self._fallback_report(research, fundamental, market, technical, risk, web_research)},
         )
 
         if errors:
             update(6, "FinSight Report Agent", f"Report ready with {len(errors)} component warning(s). Review the limitations below.", "complete")
         else:
-            update(6, "FinSight Report Agent", "The complete FinSight report is ready.", "complete")
+            update(6, "FinSight Report Agent", "The detailed research report is ready.", "complete")
 
         return {
             "ticker": research["ticker"],
-            "financial_data": research["financial_data"],
+            "financial_data": financial_data,
             "research_summary": research.get("research_summary", "Company summary unavailable."),
+            "research_sources": research_sources,
+            "web_research_status": web_research.get("status"),
             "fundamental_analysis": fundamental["analysis"],
             "market_metrics": market.get("metrics", {}),
             "market_analysis": market["analysis"],
@@ -140,27 +165,32 @@ class Orchestrator:
         }
 
     @staticmethod
-    def _fallback_report(research, fundamental, market, technical, risk):
+    def _fallback_report(research, fundamental, market, technical, risk, web_research):
         data = research.get("financial_data", {})
+        source_lines = "\n".join(
+            f"- {item.get('title', 'Source')}: {item.get('url', 'URL unavailable')}"
+            for item in web_research.get("sources", [])
+        ) or "No external web sources were collected."
         return (
             f"# FinSight Stock Report — {research.get('ticker', 'Unknown')}\n\n"
             "## Research status\n"
-            "The automated report writer was unavailable. The sections below preserve the specialist "
-            "outputs that completed. This is an incomplete educational research report, not a buy/sell instruction.\n\n"
+            "The automated report writer was unavailable. This is an incomplete educational research report.\n\n"
             f"## Company and source data\n"
             f"- Company: {data.get('company_name') or 'Not verified'}\n"
             f"- Exchange: {data.get('exchange') or 'Not verified'}\n"
             f"- Currency: {data.get('currency') or 'Not available'}\n"
             f"- Historical data date: {data.get('data_as_of') or 'Not available'}\n"
-            f"- Data source: {data.get('data_source') or 'Not identified'}\n\n"
+            f"- Data source: {data.get('data_source') or 'Not identified'}\n"
+            f"- Olostep status: {web_research.get('status', 'unavailable')}\n\n"
             f"## Company research\n{research.get('research_summary', 'Unavailable')}\n\n"
             f"## Fundamental analysis\n{fundamental.get('analysis', 'Unavailable')}\n\n"
             f"## Market analysis\n{market.get('analysis', 'Unavailable')}\n\n"
             f"## Technical analysis\n{technical.get('analysis', 'Unavailable')}\n\n"
             f"## Risk assessment\n{risk.get('analysis', 'Unavailable')}\n\n"
+            f"## Sources collected\n{source_lines}\n\n"
             "## Important limitation\n"
-            "One or more AI components did not complete. Verify all figures against official company "
-            "and exchange disclosures. Historical data does not predict future returns. Investing involves risk."
+            "One or more components did not complete. Verify all figures against official company and exchange disclosures. "
+            "Historical data does not predict future returns. Investing involves risk."
         )
 
     def chat(self, message, chat_history=None, analysis_context=None):
