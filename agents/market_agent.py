@@ -33,11 +33,15 @@ class MarketAgent(BaseAgent):
             "first_price_date": str(close.index[0].date()),
             "last_price_date": str(close.index[-1].date()),
         }
-        analysis = self.ask_ai(
-            "You explain stock charts to beginners in plain language. Define moving averages, RSI and volatility simply. "
-            "Use RSI thresholds carefully: above 70 is commonly overbought and below 30 oversold; do not call a value "
-            "between 30 and 70 overbought. Do not compare volatility with the market unless a benchmark is supplied. "
-            "Do not treat indicators as predictions. If SMA50 is unavailable, say so. Never invent support levels or price targets.",
-            f"Explain these measured historical indicators and what they can/cannot tell an investor. Horizon: {task['horizon']}. Risk comfort: {task['risk_profile']}. Data: {metrics}",
-        )
+        try:
+            analysis = self.ask_ai(
+                "You explain stock charts to beginners in plain language. Define moving averages, RSI and volatility simply. "
+                "Use RSI thresholds carefully: above 70 is commonly overbought and below 30 oversold; do not call a value "
+                "between 30 and 70 overbought. Do not compare volatility with the market unless a benchmark is supplied. "
+                "Do not treat indicators as predictions. If SMA50 is unavailable, say so. Never invent support levels or price targets.",
+                f"Explain these measured historical indicators and what they can/cannot tell an investor. Horizon: {task['horizon']}. Risk comfort: {task['risk_profile']}. Data: {metrics}",
+            )
+        except Exception:
+            analysis = "AI commentary is unavailable. The historical metrics below were calculated locally from the returned price series."
+        return {"metrics": metrics, "analysis": analysis, "price_history": history[["Close"]].dropna().copy()}
         return {"metrics": metrics, "analysis": analysis, "price_history": history[["Close"]].dropna().copy()}
