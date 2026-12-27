@@ -78,7 +78,7 @@ class ReportAgent(BaseAgent):
                 "These observations describe only the supplied historical price window. Returns are not forecasts. "
                 "Volatility and maximum drawdown describe past variability and downside within that window; they "
                 "do not establish future loss limits. Benchmark-relative performance cannot be assessed unless a "
-                "comparable benchmark series is supplied.\\n\\n"
+                "comparable benchmark series is supplied.\n\n"
                 + str(task.get("market_analysis") or "No additional market analyst commentary was supplied.")[:5000])
         elif number == 10:
             body = ("### Indicator readings\n\n" + cls._metric_lines(task.get("technical_metrics", {})) +
@@ -87,7 +87,7 @@ class ReportAgent(BaseAgent):
                  or "No rule-based indicator interpretation was supplied.") +
                 "\n\nMoving averages describe trend over selected windows; RSI describes recent momentum; "
                 "MACD compares exponential moving averages; Bollinger Bands describe recent dispersion; and ATR "
-                "estimates recent trading range. Indicators can lag, conflict and generate false signals.\\n\\n"
+                "estimates recent trading range. Indicators can lag, conflict and generate false signals.\n\n"
                 + str(task.get("technical_analysis") or "No additional technical analyst commentary was supplied.")[:5000])
         elif number == 11:
             body = ("### Evidence-backed risk review\n\n" +
