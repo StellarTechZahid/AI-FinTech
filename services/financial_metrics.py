@@ -243,6 +243,8 @@ class FinancialMetricsCalculator:
     to test and safe to reuse from the Orchestrator.
     """
 
+    # INSTANCE METHOD: called through a FinancialMetricsCalculator object; this
+    # keeps the calculation service's public operation behind one class interface.
     def calculate_document_metrics(self, documents):
         """Return period-matched ratios and data-quality limitations."""
         return calculate_document_metrics(documents)
