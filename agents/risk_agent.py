@@ -38,5 +38,6 @@ Holding period: {task['horizon']}
             "You are a careful risk analyst. Be balanced, evidence-led, precise about "
             "technical thresholds and transparent about uncertainty. Do not overstate risk.",
             prompt,
+            max_completion_tokens=800,
         )
         return {"analysis": analysis}
