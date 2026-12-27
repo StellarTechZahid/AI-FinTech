@@ -269,6 +269,7 @@ class PDFReportGenerator:
     if report-export configuration later becomes customizable.
     """
 
+    # INSTANCE METHOD: delegates PDF creation using this generator object's interface.
     def generate(self, results, settings):
         return _build_pdf_report(results, settings)
 
