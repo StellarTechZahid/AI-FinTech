@@ -5,7 +5,11 @@ from groq import Groq
 
 
 class GroqService:
-    """Shared, bounded-retry Groq client used by all FinSight agents."""
+    """Groq text-generation adapter.
+
+    OOP: ENCAPSULATION keeps API configuration and request handling inside
+    this object, exposing a stable generate_response() method.
+    """
 
     DEFAULT_MODEL = "openai/gpt-oss-120b"
 
@@ -49,6 +53,6 @@ class GroqService:
             status = getattr(exc, "status_code", None)
             category = f" (HTTP {status})" if status else ""
             raise RuntimeError(
-                f"Groq request failed{category}: {exc.__class__.__name__}. "
+                f"Groq request failed{category}: {exc.__class__.__name__}: {str(exc)[:500]}. "
                 "Check the Groq model availability, API key, account limits and network."
             ) from exc
