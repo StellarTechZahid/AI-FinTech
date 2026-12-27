@@ -32,7 +32,7 @@ class ReportAgentTests(unittest.TestCase):
         self.assertEqual(len(agent.ask_ai.call_args_list), 8)
         self.assertEqual(
             [call.kwargs["max_completion_tokens"] for call in agent.ask_ai.call_args_list],
-            [2200, 2600, 900, 900, 1000, 900, 900, 1800],
+            [4200, 4800, 1700, 1700, 1800, 1700, 1700, 3200],
         )
         self.assertIn("market_metrics_calculated_by_python", agent.ask_ai.call_args_list[2].args[1])
         self.assertIn("technical_metrics_calculated_by_python", agent.ask_ai.call_args_list[3].args[1])
