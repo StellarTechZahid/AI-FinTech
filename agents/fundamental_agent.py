@@ -31,5 +31,6 @@ User's comfort with price ups and downs: {task['risk_profile']}
         analysis = self.ask_ai(
             "You are a cautious fundamental analyst and teacher. Be accurate, beginner-friendly, transparent about missing figures, and never fabricate.",
             prompt,
+            max_completion_tokens=850,
         )
         return {"analysis": analysis}
