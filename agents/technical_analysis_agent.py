@@ -5,7 +5,11 @@ from agents.base_agent import BaseAgent
 
 
 class TechnicalAnalysisAgent(BaseAgent):
-    """Calculates transparent, reproducible technical indicators from daily prices."""
+    """Calculates transparent, reproducible technical indicators from daily prices.
+
+    OOP: INHERITANCE shares the BaseAgent contract; this class specializes
+    execute() for technical indicators, demonstrating POLYMORPHISM.
+    """
 
     @staticmethod
     def _number(value, digits=2):
