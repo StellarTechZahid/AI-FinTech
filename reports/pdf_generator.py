@@ -153,7 +153,7 @@ def _add_report_text(story, report, styles, available_width):
             index += 1
 
 
-def build_pdf_report(results, settings):
+def _build_pdf_report(results, settings):
     """Build a professional, paginated equity-research PDF with readable tables."""
     buffer = BytesIO()
     ticker = results.get("ticker", "Stock")
@@ -259,3 +259,20 @@ def build_pdf_report(results, settings):
 
     doc.build(story, onFirstPage=footer, onLaterPages=footer)
     return buffer.getvalue()
+
+
+class PDFReportGenerator:
+    """Object-oriented PDF report generation service.
+
+    OOP: ENCAPSULATION keeps PDF document construction behind generate().
+    The class can be instantiated and injected into other backend components
+    if report-export configuration later becomes customizable.
+    """
+
+    def generate(self, results, settings):
+        return _build_pdf_report(results, settings)
+
+
+def build_pdf_report(results, settings):
+    """Backward-compatible function API backed by the PDF generator object."""
+    return PDFReportGenerator().generate(results, settings)
