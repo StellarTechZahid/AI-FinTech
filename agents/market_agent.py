@@ -4,7 +4,11 @@ from agents.base_agent import BaseAgent
 
 
 class MarketAgent(BaseAgent):
-    """Calculates price indicators and explains them in plain language."""
+    """Calculates price indicators and explains them in plain language.
+
+    OOP: this subclass inherits BaseAgent and provides its own execute()
+    implementation, demonstrating POLYMORPHISM across specialist agents.
+    """
 
     def execute(self, task):
         history = task["history"]
