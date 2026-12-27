@@ -13,6 +13,7 @@ class GeminiService:
 
     DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
+    # CONSTRUCTOR: each GeminiService instance owns its model configuration and client.
     def __init__(self):
         load_dotenv()
         api_key = os.getenv("GEMINI_API_KEY")
@@ -21,6 +22,7 @@ class GeminiService:
             raise ValueError("GEMINI_API_KEY is missing.")
         if not self.model:
             raise ValueError("GEMINI_MODEL is empty.")
+        # ENCAPSULATION: callers use generate_response(), not the SDK client directly.
         self._client = genai.Client(api_key=api_key)
 
     def generate_response(self, system_prompt, user_prompt, max_completion_tokens=1200):
