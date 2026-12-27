@@ -11,7 +11,7 @@ from google.genai import types
 
 
 class GeminiDocumentService:
-    """Extracts traceable financial evidence from PDFs and scanned statement images."""
+    """Gemini multimodal document extraction service.\n\n    OOP: this service encapsulates document upload, extraction and cleanup behaviour.\n    """Extracts traceable financial evidence from PDFs and scanned statement images."""
 
     ALLOWED_MIME_TYPES = {
         "application/pdf", "image/png", "image/jpeg", "image/webp",
