@@ -1,6 +1,6 @@
 import unittest
 
-from services.financial_metrics import calculate_document_metrics
+from services.financial_metrics import calculate_document_metrics, FinancialMetricsCalculator
 
 
 class FinancialMetricsTests(unittest.TestCase):
@@ -73,6 +73,14 @@ class FinancialMetricsTests(unittest.TestCase):
         }])
         self.assertEqual(result["periods"], [])
         self.assertTrue(result["limitations"])
+
+
+class FinancialMetricsCalculatorOOPTests(unittest.TestCase):
+    def test_calculator_object_uses_same_deterministic_calculation_contract(self):
+        calculator = FinancialMetricsCalculator()
+        result = calculator.calculate_document_metrics([])
+        self.assertEqual(result["status"], "skipped")
+        self.assertEqual(result["periods"], [])
 
 
 if __name__ == "__main__":
