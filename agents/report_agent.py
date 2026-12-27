@@ -28,6 +28,7 @@ class ReportAgent(BaseAgent):
         (14, 15, 3200, "## 14. Bull, Base and Bear Case Framework\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion"),
     )
 
+    # STATIC METHOD: formatting helper needs no instance state, so it is class-scoped.
     @staticmethod
     def _compact(value, limit=24000):
         try:
@@ -74,6 +75,7 @@ class ReportAgent(BaseAgent):
             for key, value in metrics.items()
         )
 
+    # CLASS METHOD: receives cls so it can use class-level report definitions/helpers.
     @classmethod
     def _fallback_section(cls, number, task):
         """Build a useful, clearly limited chapter when its AI request fails."""
