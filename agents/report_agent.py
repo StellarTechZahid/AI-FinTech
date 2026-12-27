@@ -55,7 +55,7 @@ class ReportAgent(BaseAgent):
     def _section_has_content(report, number):
         """Check that one requested chapter has text beneath its heading."""
         match = re.search(
-            rf"(?ms)^##\\s*{number}\\.[^\\n]*\\n(.*?)(?=^##\\s|\\Z)",
+            rf"(?ms)^##\s*{number}\.[^\n]*\n(.*?)(?=^##\s|\Z)",
             str(report or ""),
         )
         return bool(match and match.group(1).strip())
