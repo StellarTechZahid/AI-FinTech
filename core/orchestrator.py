@@ -3,7 +3,7 @@ from datetime import datetime
 from services.ai_router import AIProviderRouter
 from services.olostep_research_service import OlostepResearchService
 from services.gemini_document_service import GeminiDocumentService
-from services.financial_metrics import calculate_document_metrics
+from services.financial_metrics import FinancialMetricsCalculator
 from agents.research_agent import ResearchAgent
 from agents.fundamental_agent import FundamentalAgent
 from agents.market_agent import MarketAgent
@@ -27,7 +27,7 @@ class Orchestrator:
             web_research_service if web_research_service is not None
             else OlostepResearchService()
         )
-        self.document_service = (
+        # OOP COMPOSITION: the orchestrator owns reusable backend service objects.\n        self.metrics_calculator = FinancialMetricsCalculator()\n        self.document_service = (
             document_service if document_service is not None
             else GeminiDocumentService()
         )
@@ -102,7 +102,7 @@ class Orchestrator:
             errors.append("Gemini document analysis was incomplete; uploaded document evidence must be checked.")
         if web_research.get("enabled") and web_research.get("status") in ("unavailable", "partial"):
             errors.append("Olostep web research was incomplete; external source coverage is limited.")
-        document_metrics = calculate_document_metrics(document_evidence)
+        document_metrics = self.metrics_calculator.calculate_document_metrics(document_evidence)
         context["document_metrics"] = document_metrics
 
         fundamental = run_optional(
