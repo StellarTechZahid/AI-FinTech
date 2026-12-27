@@ -135,6 +135,7 @@ class Orchestrator:
             "Combining business, financial, market and technical risks with data-quality limitations.",
             lambda: self.risk_agent.execute({
                 **context,
+                "analysis_date": datetime.now().strftime("%Y-%m-%d"),
                 "market_metrics": market.get("metrics", {}),
                 "technical_metrics": technical.get("metrics", {}),
             }),
@@ -167,8 +168,13 @@ class Orchestrator:
 
         if report.get("missing_sections"):
             errors.append(
-                "The final report is missing numbered section(s): "
+                "The final report is missing required section(s): "
                 + ", ".join(str(number) for number in report["missing_sections"])
+            )
+        if report.get("generation_errors"):
+            errors.extend(
+                "Report generation warning: " + message
+                for message in report["generation_errors"]
             )
 
         if errors:
@@ -198,6 +204,7 @@ class Orchestrator:
             "final_report": report["report"],
             "report_provider": report.get("provider_used"),
             "report_missing_sections": report.get("missing_sections", []),
+            "report_generation_errors": report.get("generation_errors", []),
             "agent_errors": errors,
             "analysis_status": "partial" if errors else "complete",
             "report_generated_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
