@@ -52,6 +52,15 @@ class ReportAgent(BaseAgent):
         return missing
 
     @staticmethod
+    def _section_has_content(report, number):
+        """Check that one requested chapter has text beneath its heading."""
+        match = re.search(
+            rf"(?ms)^##\\s*{number}\\.[^\\n]*\\n(.*?)(?=^##\\s|\\Z)",
+            str(report or ""),
+        )
+        return bool(match and match.group(1).strip())
+
+    @staticmethod
     def _metric_lines(metrics):
         """Format supplied numeric evidence without converting missing values to zero."""
         if not metrics:
@@ -242,7 +251,12 @@ ${evidence_text}
                 chunk = self.ask_ai(system_prompt, user_prompt, max_completion_tokens=token_budget)
                 if not chunk or not chunk.strip():
                     raise RuntimeError("The provider returned an empty report section.")
-                chunks.append(chunk.strip())
+                chunk = chunk.strip()
+                if start in (9, 10, 11, 12, 13) and not self._section_has_content(chunk, start):
+                    # Some models return a heading without analysis; treat that as a failed chapter.
+                    generation_errors.append(f"Section {start}: provider returned no substantive chapter body.")
+                    chunk = self._fallback_section(start, task)
+                chunks.append(chunk)
             except Exception as exc:
                 generation_errors.append(f"Sections {start}-{end}: {exc.__class__.__name__}: {exc}")
                 if start in (9, 10, 11, 12, 13):
