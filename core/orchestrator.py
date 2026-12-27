@@ -14,7 +14,12 @@ from agents.chat_agent import ChatAgent
 
 
 class Orchestrator:
-    """Coordinates specialist agents and preserves partial results on AI failures."""
+    """Coordinates specialist agents and preserves partial results on AI failures.
+
+    OOP: COMPOSITION is used because this object owns and coordinates agent and
+    service objects. Constructor injection also supports POLYMORPHISM: compatible
+    service objects can be substituted in tests without changing this workflow.
+    """
 
     def __init__(self, ai_service=None, web_research_service=None, document_service=None):
         self.ai_service = ai_service if ai_service is not None else AIProviderRouter()
