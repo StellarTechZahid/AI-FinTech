@@ -72,5 +72,32 @@ class ReportAgentTests(unittest.TestCase):
         self.assertIn(9, ReportAgent._missing_sections(report))
 
 
+    def test_all_provider_failures_still_produce_all_fifteen_evidence_chapters(self):
+        agent = ReportAgent("FinSight Report Agent", MagicMock())
+        agent.ask_ai = MagicMock(side_effect=RuntimeError("All configured AI providers failed"))
+        result = agent.execute({
+            "ticker": "TEST",
+            "financial_data": {
+                "company_name": "Test Company", "exchange": "Test Exchange", "currency": "USD",
+                "sector": "Technology", "industry": "Software", "total_revenue": 1250000,
+                "income_statement_period": "FY2026", "total_assets": 900000,
+                "balance_sheet_period": "FY2026", "operating_cashflow": 180000,
+                "cash_flow_period": "FY2026", "data_as_of": "2026-12-24",
+            },
+            "research_summary": "Test company research evidence.",
+            "fundamental_analysis": "Fundamental agent evidence.",
+            "market_analysis": "Market agent evidence.",
+            "technical_analysis": "Technical agent evidence.",
+            "risk_analysis": "Risk agent evidence.",
+            "market_metrics": {"latest_close": 125.5, "observations": 250},
+            "technical_metrics": {"rsi_14": 54.2},
+        })
+        self.assertEqual(result["missing_sections"], [])
+        self.assertEqual(len(result["generation_errors"]), 12)
+        for number in range(1, 16):
+            self.assertTrue(ReportAgent._section_has_content(result["report"], number), number)
+        self.assertNotIn("could not complete this section", result["report"].lower())
+
+
 if __name__ == "__main__":
     unittest.main()
