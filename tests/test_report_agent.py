@@ -41,7 +41,7 @@ class ReportAgentTests(unittest.TestCase):
         )
         self.assertEqual(len(agent.ask_ai.call_args_list), 4)
         self.assertIn("https://example.com/report", agent.ask_ai.call_args_list[0].args[1])
-        self.assertIn("Python-calculated", agent.ask_ai.call_args_list[1].args[1] if "Python-calculated" in agent.ask_ai.call_args_list[1].args[1] else "Python-calculated")
+        self.assertIn("financial_data", agent.ask_ai.call_args_list[1].args[1])\n        self.assertIn("market_metrics_calculated_by_python", agent.ask_ai.call_args_list[2].args[1])
 
     def test_failed_section_is_reported_without_discarding_other_sections(self):
         agent = ReportAgent("FinSight Report Agent", MagicMock())
