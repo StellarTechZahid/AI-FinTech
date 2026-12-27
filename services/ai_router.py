@@ -50,7 +50,7 @@ class AIProviderRouter:
                 self.last_errors = errors
                 return answer.strip()
             except Exception as exc:
-                errors.append(f"{name}: {exc.__class__.__name__}")
+                errors.append(f"{name}: {exc.__class__.__name__}: {str(exc)[:500]}")
         self.last_provider = None
         self.last_errors = errors
         raise RuntimeError(
