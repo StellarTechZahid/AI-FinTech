@@ -11,7 +11,7 @@ class GeminiService:
     service object, exposing a stable generate_response() method.
     """
 
-    DEFAULT_MODEL = "gemini-2.5-flash"
+    DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
     def __init__(self):
         load_dotenv()
