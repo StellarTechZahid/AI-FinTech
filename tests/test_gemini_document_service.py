@@ -14,9 +14,16 @@ class GeminiDocumentServiceTests(unittest.TestCase):
         self.assertEqual(result["status"], "disabled")
         self.assertEqual(result["documents"], [])
 
-    @patch.dict("os.environ", {"GEMINI_API_KEY": "test-key", "GEMINI_MODEL": "test-model"})
+    @patch.dict(
+    "os.environ",
+    {"GEMINI_API_KEY": "test-key", "GEMINI_MODEL": "test-model"},
+    clear=True,
+)
+    @patch("services.gemini_document_service.load_dotenv")
     @patch("services.gemini_document_service.genai.Client")
-    def test_extracts_json_and_deletes_uploaded_file(self, client_factory):
+    def test_extracts_json_and_deletes_uploaded_file(
+    self, client_factory, _load_dotenv
+):
         client = MagicMock()
         client_factory.return_value = client
         uploaded = MagicMock()
