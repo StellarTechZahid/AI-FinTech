@@ -27,7 +27,9 @@ class Orchestrator:
             web_research_service if web_research_service is not None
             else OlostepResearchService()
         )
-        # OOP COMPOSITION: the orchestrator owns reusable backend service objects.\n        self.metrics_calculator = FinancialMetricsCalculator()\n        self.document_service = (
+        # OOP COMPOSITION: the orchestrator owns reusable backend service objects.
+        self.metrics_calculator = FinancialMetricsCalculator()
+        self.document_service = (
             document_service if document_service is not None
             else GeminiDocumentService()
         )
