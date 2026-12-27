@@ -8,7 +8,11 @@ from dotenv import load_dotenv
 
 
 class OlostepResearchService:
-    """Searches and scrapes relevant company evidence; never synthesizes facts itself."""
+    """Olostep web-research integration service.
+
+    OOP: this service encapsulates external research requests and source
+    normalization behind a consistent search_company() method.
+    """
 
     ENDPOINT = "https://api.olostep.com/v1/searches"
     MAX_LINKS_PER_QUERY = 5
