@@ -30,5 +30,18 @@ class AIRouterTests(unittest.TestCase):
         self.assertIsNone(router.last_provider)
 
 
+    def test_rate_limited_provider_is_skipped_for_remaining_requests(self):
+        groq = MagicMock()
+        groq.generate_response.side_effect = RuntimeError("Groq request failed (HTTP 429): tokens per day limit")
+        gemini = MagicMock()
+        gemini.generate_response.return_value = "Fallback answer"
+        router = AIProviderRouter(providers={"groq": lambda: groq, "gemini": lambda: gemini})
+
+        self.assertEqual(router.generate_response("system", "first"), "Fallback answer")
+        self.assertEqual(router.generate_response("system", "second"), "Fallback answer")
+        self.assertEqual(groq.generate_response.call_count, 1)
+        self.assertEqual(gemini.generate_response.call_count, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
