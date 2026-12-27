@@ -5,37 +5,71 @@ from agents.report_agent import ReportAgent
 
 
 class ReportAgentTests(unittest.TestCase):
-    def test_generates_full_report_with_extended_token_budget_and_completion_check(self):
+    def test_generates_report_with_independent_chapters(self):
         service = MagicMock()
+        service.last_provider = "groq"
         agent = ReportAgent("FinSight Report Agent", service)
-        first_draft = "# FinSight — Equity Research Report\n\n## 1. Executive Summary"
-        completed_report = first_draft + "\n\n" + "\n".join(
-            f"## {number}. Section {number}" for number in range(2, 16)
-        )
-        agent.ask_ai = MagicMock(side_effect=[first_draft, completed_report])
-
+        responses = [
+            "## 1. Executive Summary\nSummary\n## 2. Company Overview\nOverview\n## 3. Business Model\nModel",
+            "## 4. Financial Performance\nFinancial analysis.",
+            "## 5. Balance Sheet\nBalance-sheet analysis.",
+            "## 6. Cash Flow\nCash-flow analysis.",
+            "## 7. Profitability\nProfitability analysis.",
+            "## 8. Valuation\nValuation analysis.",
+            "## 9. Market Performance and Share-Price Behaviour\nMarket evidence.",
+            "## 10. Technical Analysis\nIndicator interpretation.",
+            "## 11. Comprehensive Risk Assessment\nRisk evidence.",
+            "## 12. Competitive Position and Moat\nCompetitive analysis.",
+            "## 13. Growth Outlook and Key Catalysts\nGrowth evidence.",
+            "## 14. Bull, Base and Bear Case Framework\nScenarios.\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion\nConclusion.",
+        ]
+        agent.ask_ai = MagicMock(side_effect=responses)
         result = agent.execute({
             "ticker": "TEST",
-            "financial_data": {"company_name": "Test Company", "currency": "USD"},
+            "financial_data": {"company_name": "Test Company", "currency": "USD", "data_as_of": "2026-12-24"},
             "market_metrics": {"period_price_return_percent": 12.5},
-            "technical_metrics": {},
+            "technical_metrics": {"rsi_14": 55.0},
             "research_sources": [{"title": "Annual report", "url": "https://example.com/report"}],
         })
-
-        self.assertIn("Equity Research Report", result["report"])
         self.assertEqual(result["missing_sections"], [])
-        calls = agent.ask_ai.call_args_list
-        self.assertEqual(calls[0].kwargs["max_completion_tokens"], 7000)
-        self.assertEqual(calls[1].kwargs["max_completion_tokens"], 4000)
-        prompt = calls[0].args[1]
-        for heading in (
-            "## 1. Executive Summary",
-            "## 8. Valuation Assessment",
-            "## 14. Bull, Base and Bear Case Framework",
-            "## Sources and Evidence Register",
-        ):
-            self.assertIn(heading, prompt)
-        self.assertIn("https://example.com/report", prompt)
+        self.assertEqual(result["generation_errors"], [])
+        self.assertEqual(len(agent.ask_ai.call_args_list), 12)
+        self.assertEqual(
+            [call.kwargs["max_completion_tokens"] for call in agent.ask_ai.call_args_list],
+            [4200, 1600, 1500, 1500, 1700, 1700, 1700, 1700, 1800, 1700, 1700, 3200],
+        )
+        self.assertIn("market_metrics_calculated_by_python", agent.ask_ai.call_args_list[6].args[1])
+        self.assertIn("technical_metrics_calculated_by_python", agent.ask_ai.call_args_list[7].args[1])
+
+    def test_failed_chapter_uses_evidence_fallback_instead_of_empty_heading(self):
+        agent = ReportAgent("FinSight Report Agent", MagicMock())
+        agent.ask_ai = MagicMock(side_effect=[
+            "## 1. Executive Summary\nSummary\n## 2. Company Overview\nOverview\n## 3. Business Model\nModel",
+            "## 4. Financial Performance\nFinancials.",
+            "## 5. Balance Sheet\nBalance.",
+            "## 6. Cash Flow\nCash.",
+            "## 7. Profitability\nMargins.",
+            "## 8. Valuation\nValuation.",
+            RuntimeError("market request failed"),
+            "## 10. Technical Analysis\nIndicators.",
+            "## 11. Comprehensive Risk Assessment\nRisk.",
+            "## 12. Competitive Position and Moat\nMoat.",
+            "## 13. Growth Outlook and Key Catalysts\nGrowth.",
+            "## 14. Scenarios\nCases.\n## 15. Conclusion\nConclusion.",
+        ])
+        result = agent.execute({
+            "ticker": "TEST",
+            "financial_data": {"revenue_growth": 0.12},
+            "market_metrics": {"period_price_return_percent": 14.2, "observations": 250},
+        })
+        self.assertTrue(result["generation_errors"])
+        self.assertIn("Historical market evidence", result["report"])
+        self.assertIn("14.2", result["report"])
+        self.assertEqual(result["missing_sections"], [])
+
+    def test_empty_section_body_is_marked_missing(self):
+        report = "## 9. Market Performance and Share-Price Behaviour\n\n## 10. Technical Analysis\nSome content."
+        self.assertIn(9, ReportAgent._missing_sections(report))
 
 
 if __name__ == "__main__":

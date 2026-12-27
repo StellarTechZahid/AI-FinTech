@@ -6,6 +6,7 @@ on:
       - main
       - feat/groq-oss-120b-restoration
       - feat/multi-provider-ai-routing
+      - feat/professional-research-report
   pull_request:
     branches:
       - main

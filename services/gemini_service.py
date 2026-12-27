@@ -5,7 +5,12 @@ from google.genai import types
 
 
 class GeminiService:
-    """Optional Gemini text provider used as a fallback."""
+    """Gemini text-generation adapter.
+
+    OOP: ENCAPSULATION keeps client configuration and API calls inside this
+    service object, exposing a stable generate_response() method.
+    """
+
     DEFAULT_MODEL = "gemini-2.5-flash"
 
     def __init__(self):
@@ -37,6 +42,6 @@ class GeminiService:
             status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
             category = f" (status {status})" if status else ""
             raise RuntimeError(
-                f"Gemini request failed{category}: {exc.__class__.__name__}. "
+                f"Gemini request failed{category}: {exc.__class__.__name__}: {str(exc)[:500]}. "
                 "Check the model, API key, account limits and network."
             ) from exc
