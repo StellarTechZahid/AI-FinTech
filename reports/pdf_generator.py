@@ -24,6 +24,7 @@ GRID = colors.HexColor("#CBD5E1")
 def _pdf_safe_text(value):
     """Normalize punctuation unsupported by ReportLab's built-in Helvetica fonts."""
     text = unicodedata.normalize("NFKC", str(value))
+    text = text.replace("■", "-").replace("□", "-").replace("�", "?")
     replacements = {
         "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-",
         "\u2014": "-", "\u2212": "-", "\u00a0": " ",
