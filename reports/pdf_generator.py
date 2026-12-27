@@ -9,7 +9,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (
-    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, KeepTogether,
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
 )
 
 
@@ -111,7 +111,7 @@ def _append_markdown_table(story, lines, styles, available_width):
         ("TOPPADDING", (0, 0), (-1, -1), 5),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
     ]))
-    story.append(KeepTogether([Spacer(1, 3), table, Spacer(1, 8)]))
+    story.append(Spacer(1, 3))\n    story.append(table)\n    story.append(Spacer(1, 8))
 
 
 def _add_report_text(story, report, styles, available_width):
