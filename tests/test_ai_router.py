@@ -19,7 +19,7 @@ class AIRouterTests(unittest.TestCase):
         router = AIProviderRouter(providers={"groq": lambda: groq, "gemini": lambda: gemini})
         self.assertEqual(router.generate_response("system", "question", 500), "Fallback answer")
         self.assertEqual(router.last_provider, "gemini")
-        self.assertEqual(router.last_errors, ["groq: RuntimeError"])
+        self.assertEqual(router.last_errors, ["groq: RuntimeError: quota exceeded"])
 
     def test_fails_when_no_provider_succeeds(self):
         groq = MagicMock()
