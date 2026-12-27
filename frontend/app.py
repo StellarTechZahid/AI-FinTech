@@ -1,8 +1,22 @@
 import html
+import os
 import sys
 from pathlib import Path
 
 import streamlit as st
+
+
+# Make Streamlit Community Cloud secrets available to services that use os.getenv().
+# Keep existing environment variables (including local .env values) unchanged.
+for key in ("GROQ_API_KEY", "GEMINI_API_KEY", "OLOSTEP_API_KEY"):
+    try:
+        value = st.secrets.get(key)
+        if value and not os.environ.get(key):
+            os.environ[key] = str(value)
+    except Exception:
+        # Local development may not have a Streamlit secrets file.
+        pass
+
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
