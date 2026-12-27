@@ -202,7 +202,10 @@ class ResearchAgent(BaseAgent):
             "country": info.get("country"),
             "quote_type": info.get("quoteType") or matching_quote.get("quoteType"),
             "security_type_warning": (
-                "Yahoo Finance did not classify this as an ordinary equity. Verify the instrument type on the official exchange."
+                "Yahoo Finance returned quote type "
+                f"'{info.get('quoteType') or matching_quote.get('quoteType')}'. "
+                "This is a data-provider classification warning, not proof that the exchange listing is invalid. "
+                "Verify the instrument type against the official exchange before interpreting equity-specific ratios."
                 if (info.get("quoteType") or matching_quote.get("quoteType"))
                 and str(info.get("quoteType") or matching_quote.get("quoteType")).upper() not in ("EQUITY", "ETF")
                 else None
