@@ -30,7 +30,7 @@ class GroqService:
         self.__client = Groq(
             api_key=api_key,
             timeout=float(os.getenv("GROQ_TIMEOUT_SECONDS", "45")),
-            max_retries=int(os.getenv("GROQ_MAX_RETRIES", "2")),
+            max_retries=int(os.getenv("GROQ_MAX_RETRIES", "0")),
         )
 
     def generate_response(self, system_prompt, user_prompt, max_completion_tokens=1200):
