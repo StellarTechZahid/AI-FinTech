@@ -2,7 +2,11 @@ from agents.base_agent import BaseAgent
 
 
 class RiskAgent(BaseAgent):
-    """Explains evidence-backed investment risks in accessible language."""
+    """Explains evidence-backed investment risks in accessible language.
+
+    OOP: this subclass inherits BaseAgent's shared behaviour and implements
+    its own execute() method, demonstrating POLYMORPHISM.
+    """
 
     def execute(self, task):
         prompt = f"""
