@@ -20,6 +20,15 @@ class PDFGeneratorTests(unittest.TestCase):
         self.assertEqual(len(widths), 5)
         self.assertAlmostEqual(sum(widths), 500)
 
+    def test_pdf_generator_class_exposes_generate_method(self):
+        generator = PDFReportGenerator()
+        pdf = generator.generate({
+            "ticker": "TEST",
+            "financial_data": {},
+            "final_report": "## 1. Executive Summary\nA small OOP service test.",
+        }, {})
+        self.assertTrue(pdf.startswith(b"%PDF"))
+
     def test_builds_pdf_with_markdown_tables_and_sections(self):
         results = {
             "ticker": "TEST",
