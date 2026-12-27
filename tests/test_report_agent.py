@@ -10,14 +10,14 @@ class ReportAgentTests(unittest.TestCase):
         service.last_provider = "groq"
         agent = ReportAgent("FinSight Report Agent", service)
         responses = [
-            "## 1. Executive Summary\\nSummary\\n## 2. Company Overview\\nOverview\\n## 3. Business Model\\nModel",
-            "\\n".join(f"## {n}. Section {n}\\nEvidence and analysis." for n in range(4, 9)),
-            "## 9. Market Performance and Share-Price Behaviour\\nMarket evidence.",
-            "## 10. Technical Analysis\\nIndicator interpretation.",
-            "## 11. Comprehensive Risk Assessment\\nRisk evidence.",
-            "## 12. Competitive Position and Moat\\nCompetitive analysis.",
-            "## 13. Growth Outlook and Key Catalysts\\nGrowth evidence.",
-            "## 14. Bull, Base and Bear Case Framework\\nScenarios.\\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion\\nConclusion.",
+            "## 1. Executive Summary\nSummary\n## 2. Company Overview\nOverview\n## 3. Business Model\nModel",
+            "\n".join(f"## {n}. Section {n}\nEvidence and analysis." for n in range(4, 9)),
+            "## 9. Market Performance and Share-Price Behaviour\nMarket evidence.",
+            "## 10. Technical Analysis\nIndicator interpretation.",
+            "## 11. Comprehensive Risk Assessment\nRisk evidence.",
+            "## 12. Competitive Position and Moat\nCompetitive analysis.",
+            "## 13. Growth Outlook and Key Catalysts\nGrowth evidence.",
+            "## 14. Bull, Base and Bear Case Framework\nScenarios.\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion\nConclusion.",
         ]
         agent.ask_ai = MagicMock(side_effect=responses)
         result = agent.execute({
@@ -40,14 +40,14 @@ class ReportAgentTests(unittest.TestCase):
     def test_failed_chapter_uses_evidence_fallback_instead_of_empty_heading(self):
         agent = ReportAgent("FinSight Report Agent", MagicMock())
         agent.ask_ai = MagicMock(side_effect=[
-            "## 1. Executive Summary\\nSummary\\n## 2. Company Overview\\nOverview\\n## 3. Business Model\\nModel",
-            "## 4. Financial Performance\\nFinancials\\n## 5. Balance Sheet\\nBalance\\n## 6. Cash Flow\\nCash\\n## 7. Profitability\\nMargins\\n## 8. Valuation\\nValuation",
+            "## 1. Executive Summary\nSummary\n## 2. Company Overview\nOverview\n## 3. Business Model\nModel",
+            "## 4. Financial Performance\nFinancials\n## 5. Balance Sheet\nBalance\n## 6. Cash Flow\nCash\n## 7. Profitability\nMargins\n## 8. Valuation\nValuation",
             RuntimeError("market request failed"),
-            "## 10. Technical Analysis\\nIndicators.",
-            "## 11. Comprehensive Risk Assessment\\nRisk.",
-            "## 12. Competitive Position and Moat\\nMoat.",
-            "## 13. Growth Outlook and Key Catalysts\\nGrowth.",
-            "## 14. Scenarios\\nCases.\\n## 15. Conclusion\\nConclusion.",
+            "## 10. Technical Analysis\nIndicators.",
+            "## 11. Comprehensive Risk Assessment\nRisk.",
+            "## 12. Competitive Position and Moat\nMoat.",
+            "## 13. Growth Outlook and Key Catalysts\nGrowth.",
+            "## 14. Scenarios\nCases.\n## 15. Conclusion\nConclusion.",
         ])
         result = agent.execute({
             "ticker": "TEST",
@@ -60,7 +60,7 @@ class ReportAgentTests(unittest.TestCase):
         self.assertEqual(result["missing_sections"], [])
 
     def test_empty_section_body_is_marked_missing(self):
-        report = "## 9. Market Performance and Share-Price Behaviour\\n\\n## 10. Technical Analysis\\nSome content."
+        report = "## 9. Market Performance and Share-Price Behaviour\n\n## 10. Technical Analysis\nSome content."
         self.assertIn(9, ReportAgent._missing_sections(report))
 
 
