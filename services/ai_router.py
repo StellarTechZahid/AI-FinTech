@@ -14,6 +14,7 @@ class AIProviderRouter:
     """
     PROVIDERS = {"groq": GroqService, "gemini": GeminiService}
 
+    # CONSTRUCTOR: creates per-instance provider state; _attributes are internal details.
     def __init__(self, providers=None):
         load_dotenv()
         self._provider_factories = providers or self.PROVIDERS
