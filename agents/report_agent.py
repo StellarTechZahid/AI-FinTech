@@ -349,10 +349,10 @@ ${evidence_text}
                     raise RuntimeError("The provider returned an empty report section.")
                 chunk = chunk.strip()
                 for number in range(start, end + 1):
-                    match = re.search(rf"(?ms)^(##\\s*{number}\\.[^\\n]*)\\n(.*?)(?=^##\\s|\\Z)", chunk)
+                    match = re.search(rf"(?ms)^(##\s*{number}\.[^\n]*)\n(.*?)(?=^##\s|\Z)", chunk)
                     section_body = match.group(2).strip() if match else ""
                     if section_body and "could not complete this section" not in section_body.lower():
-                        chunks.append(match.group(1).strip() + "\\n\\n" + section_body)
+                        chunks.append(match.group(1).strip() + "\n\n" + section_body)
                     else:
                         generation_errors.append(f"Section {number}: provider returned no substantive chapter body; evidence-based local fallback used.")
                         chunks.append(self._fallback_section(number, task))
