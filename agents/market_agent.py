@@ -4,7 +4,11 @@ from agents.base_agent import BaseAgent
 
 
 class MarketAgent(BaseAgent):
-    """Calculates price indicators and explains them in plain language."""
+    """Calculates price indicators and explains them in plain language.
+
+    OOP: this subclass inherits BaseAgent and provides its own execute()
+    implementation, demonstrating POLYMORPHISM across specialist agents.
+    """
 
     def execute(self, task):
         history = task["history"]
@@ -55,6 +59,7 @@ class MarketAgent(BaseAgent):
                 "between 30 and 70 overbought. Do not compare volatility with the market unless a benchmark is supplied. "
                 "Explain 1-year, 3-year and 5-year returns and maximum drawdown if supplied. Do not treat indicators as predictions. If SMA50 is unavailable, say so. Never invent support levels or price targets.",
                 f"Explain these measured historical indicators and what they can/cannot tell an investor. Horizon: {task['horizon']}. Risk comfort: {task['risk_profile']}. Data: {metrics}",
+                max_completion_tokens=650,
             )
         except Exception:
             analysis = "AI commentary is unavailable. The historical metrics below were calculated locally from the returned price series."
