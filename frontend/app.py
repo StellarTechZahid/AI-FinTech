@@ -8,7 +8,12 @@ import streamlit as st
 
 # Make Streamlit Community Cloud secrets available to services that use os.getenv().
 # Keep existing environment variables (including local .env values) unchanged.
-for key in ("GROQ_API_KEY", "GEMINI_API_KEY", "OLOSTEP_API_KEY"):
+for key in (
+    "GROQ_API_KEY", "GEMINI_API_KEY", "OLOSTEP_API_KEY",
+    "GROQ_MODEL", "GROQ_TIMEOUT_SECONDS", "GROQ_MAX_RETRIES",
+    "GEMINI_MODEL", "GEMINI_DOCUMENT_MODEL", "AI_PROVIDER_ORDER",
+    "AI_PROVIDER_RATE_LIMIT_COOLDOWN_SECONDS", "AI_PROVIDER_MODEL_ERROR_COOLDOWN_SECONDS",
+):
     try:
         value = st.secrets.get(key)
         if value and not os.environ.get(key):
