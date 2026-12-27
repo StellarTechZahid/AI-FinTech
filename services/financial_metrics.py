@@ -233,3 +233,16 @@ def calculate_document_metrics(documents):
             "Currency scales are normalized where explicitly stated. No missing value is treated as zero."
         ),
     }
+
+
+class FinancialMetricsCalculator:
+    """Object-oriented service facade for uploaded-statement calculations.
+
+    OOP: ENCAPSULATION groups the financial-metric operation behind one service
+    object. The calculation remains deterministic and stateless, so it is easy
+    to test and safe to reuse from the Orchestrator.
+    """
+
+    def calculate_document_metrics(self, documents):
+        """Return period-matched ratios and data-quality limitations."""
+        return calculate_document_metrics(documents)
