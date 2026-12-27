@@ -77,7 +77,15 @@ class ReportAgent(BaseAgent):
                 "risk_comfort": task.get("risk_profile"),
             },
         }
-        evidence_text = self._compact(evidence)
+        shared_evidence = {
+            "security": evidence["security"],
+            "financial_data": financial,
+            "web_research_sources": sources,
+            "uploaded_document_evidence": task.get("document_evidence", []),
+            "document_metrics_calculated_by_python": task.get("document_metrics", {}),
+            "source_status": evidence["source_status"],
+            "user_context": evidence["user_context"],
+        }
         system_prompt = (
             "You are FinSight's lead equity research analyst, forensic fact-checker and report editor. "
             "Write institutional-quality educational research in precise, accessible English. "
@@ -91,6 +99,35 @@ class ReportAgent(BaseAgent):
         chunks = []
         generation_errors = []
         for start, end, token_budget, headings in self.SECTION_BATCHES:
+            batch_evidence = dict(shared_evidence)
+            if start == 1:
+                batch_evidence.update({
+                    "company_research": task.get("research_summary", ""),
+                    "fundamental_analyst_notes": task.get("fundamental_analysis", ""),
+                })
+            elif start == 4:
+                batch_evidence.update({
+                    "fundamental_analyst_notes": task.get("fundamental_analysis", ""),
+                    "document_metrics_calculated_by_python": task.get("document_metrics", {}),
+                })
+            elif start == 9:
+                batch_evidence.update({
+                    "market_metrics_calculated_by_python": task.get("market_metrics", {}),
+                    "technical_metrics_calculated_by_python": task.get("technical_metrics", {}),
+                    "market_analyst_notes": task.get("market_analysis", ""),
+                    "technical_analyst_notes": task.get("technical_analysis", ""),
+                    "rule_based_technical_observations": task.get("technical_interpretation", []),
+                    "risk_analyst_notes": task.get("risk_analysis", ""),
+                })
+            else:
+                batch_evidence.update({
+                    "market_metrics_calculated_by_python": task.get("market_metrics", {}),
+                    "technical_metrics_calculated_by_python": task.get("technical_metrics", {}),
+                    "fundamental_analyst_notes": task.get("fundamental_analysis", ""),
+                    "market_analyst_notes": task.get("market_analysis", ""),
+                    "risk_analyst_notes": task.get("risk_analysis", ""),
+                })
+            evidence_text = self._compact(batch_evidence, limit=16000)
             user_prompt = f"""
 Write ONLY the following report sections, with substantial analytical depth and no repeated introduction:
 {headings}
