@@ -7,11 +7,16 @@ from agents.base_agent import BaseAgent
 class ReportAgent(BaseAgent):
     """Creates a detailed, evidence-led equity research report in bounded sections."""
 
+    # Separate chapters 9-13 so one provider failure cannot wipe five analyses.
     SECTION_BATCHES = (
-        (1, 3, 2200, "## 1. Executive Summary\n## 2. Company Overview\n## 3. Business Model, Industry and Competitive Context"),
-        (4, 8, 2600, "## 4. Financial Performance and Historical Trends\n## 5. Balance Sheet and Financial Position\n## 6. Cash Flow and Capital Allocation\n## 7. Profitability, Returns and Operating Efficiency\n## 8. Valuation Assessment"),
-        (9, 13, 2600, "## 9. Market Performance and Share-Price Behaviour\n## 10. Technical Analysis\n## 11. Comprehensive Risk Assessment\n## 12. Competitive Position and Moat\n## 13. Growth Outlook and Key Catalysts"),
-        (14, 15, 1800, "## 14. Bull, Base and Bear Case Framework\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion"),
+        (1, 3, 2200, "## 1. Executive Summary\\n## 2. Company Overview\\n## 3. Business Model, Industry and Competitive Context"),
+        (4, 8, 2600, "## 4. Financial Performance and Historical Trends\\n## 5. Balance Sheet and Financial Position\\n## 6. Cash Flow and Capital Allocation\\n## 7. Profitability, Returns and Operating Efficiency\\n## 8. Valuation Assessment"),
+        (9, 9, 900, "## 9. Market Performance and Share-Price Behaviour"),
+        (10, 10, 900, "## 10. Technical Analysis"),
+        (11, 11, 1000, "## 11. Comprehensive Risk Assessment"),
+        (12, 12, 900, "## 12. Competitive Position and Moat"),
+        (13, 13, 900, "## 13. Growth Outlook and Key Catalysts"),
+        (14, 15, 1800, "## 14. Bull, Base and Bear Case Framework\\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion"),
     )
 
     @staticmethod
@@ -25,10 +30,13 @@ class ReportAgent(BaseAgent):
     @staticmethod
     def _missing_sections(report):
         text = str(report or "")
-        missing = [
-            number for number in range(1, 16)
-            if not re.search(rf"(?m)^##\s*{number}\.", text)
-        ]
+        missing = []
+        # A heading alone is not a completed section; require substantive body text.
+        for number in range(1, 16):
+            match = re.search(rf"(?ms)^##\\s*{number}\\.[^\\n]*\\n(.*?)(?=^##\\s|\\Z)", text)
+            body = match.group(1).strip() if match else ""
+            if not body or "could not complete this section" in body.lower():
+                missing.append(number)
         for heading in (
             "## Data Limitations and Methodology",
             "## Sources and Evidence Register",
@@ -37,6 +45,75 @@ class ReportAgent(BaseAgent):
             if heading not in text:
                 missing.append(heading)
         return missing
+
+    @staticmethod
+    def _metric_lines(metrics):
+        """Format supplied numeric evidence without converting missing values to zero."""
+        if not metrics:
+            return "- No usable calculated metrics were supplied."
+        return "\\n".join(
+            f"- **{key.replace('_', ' ').title()}:** {value if value is not None else 'Not available'}"
+            for key, value in metrics.items()
+        )
+
+    @classmethod
+    def _fallback_section(cls, number, task):
+        """Build a useful, clearly limited chapter when its AI request fails."""
+        financial = task.get("financial_data", {})
+        headings = {
+            9: "## 9. Market Performance and Share-Price Behaviour",
+            10: "## 10. Technical Analysis",
+            11: "## 11. Comprehensive Risk Assessment",
+            12: "## 12. Competitive Position and Moat",
+            13: "## 13. Growth Outlook and Key Catalysts",
+        }
+        if number == 9:
+            body = ("### Historical market evidence\\n\\n" + cls._metric_lines(task.get("market_metrics", {})) +
+                "\\n\\n### Interpretation and limitations\\n"
+                "These observations describe only the supplied historical price window. Returns are not forecasts. "
+                "Volatility and maximum drawdown describe past variability and downside within that window; they "
+                "do not establish future loss limits. Benchmark-relative performance cannot be assessed unless a "
+                "comparable benchmark series is supplied.")
+        elif number == 10:
+            body = ("### Indicator readings\\n\\n" + cls._metric_lines(task.get("technical_metrics", {})) +
+                "\\n\\n### Technical interpretation\\n" +
+                ("\\n".join(f"- {item}" for item in task.get("technical_interpretation", []))
+                 or "No rule-based indicator interpretation was supplied.") +
+                "\\n\\nMoving averages describe trend over selected windows; RSI describes recent momentum; "
+                "MACD compares exponential moving averages; Bollinger Bands describe recent dispersion; and ATR "
+                "estimates recent trading range. Indicators can lag, conflict and generate false signals.")
+        elif number == 11:
+            body = ("### Evidence-backed risk review\\n\\n" +
+                (str(task.get("risk_analysis") or "The specialist risk assessment was unavailable.")[:9000]) +
+                "\\n\\n### Assessment limitations\\n"
+                "- Missing disclosures are unassessed risks, not evidence that a risk is absent.\\n"
+                "- Review valuation sensitivity, reporting-period consistency, source reliability and the "
+                "possibility of permanent capital loss.\\n"
+                "- Company-specific regulatory, currency, operational and liquidity risks require verified evidence.")
+        elif number == 12:
+            research = task.get("research_summary") or ""
+            body = ("### Competitive position and potential sources of moat\\n\\n" +
+                (str(research)[:6500] if research else
+                 "Company-specific competitive research was not supplied; a definitive moat assessment cannot be made.") +
+                "\\n\\n### Moat assessment framework\\n"
+                "Evaluate brand strength and pricing power, switching costs and ecosystem integration, network "
+                "effects, scale economies, intellectual property, distribution and supplier relationships. "
+                "A claimed advantage should be supported by durable margins, retention, market share or returns "
+                "on invested capital. Peer market-share and segment-margin comparisons are not available here, "
+                "so the durability and relative strength of any moat remain unverified.")
+        else:
+            body = ("### Growth evidence\\n\\n" + cls._metric_lines({
+                "revenue_growth": financial.get("revenue_growth"),
+                "earnings_growth": financial.get("earnings_growth"),
+                "quarterly_revenue_growth": financial.get("quarterly_revenue_growth"),
+                "quarterly_earnings_growth": financial.get("quarterly_earnings_growth"),
+            }) +
+                "\\n\\n### Potential catalysts and constraints\\n"
+                "Assess product launches, service expansion, geographic penetration, customer upgrades, pricing, "
+                "capacity and research investment only when supported by company disclosures. The supplied snapshot "
+                "does not establish future growth rates, launch success or a timetable. Potential constraints include "
+                "slower demand, competition, regulation, supply-chain disruption and execution risk.")
+        return headings[number] + "\\n\\n" + body
 
     def execute(self, task):
         financial = task.get("financial_data", {})
@@ -111,14 +188,15 @@ class ReportAgent(BaseAgent):
                     "document_metrics_calculated_by_python": task.get("document_metrics", {}),
                 })
             elif start == 9:
-                batch_evidence.update({
-                    "market_metrics_calculated_by_python": task.get("market_metrics", {}),
-                    "technical_metrics_calculated_by_python": task.get("technical_metrics", {}),
-                    "market_analyst_notes": task.get("market_analysis", ""),
-                    "technical_analyst_notes": task.get("technical_analysis", ""),
-                    "rule_based_technical_observations": task.get("technical_interpretation", []),
-                    "risk_analyst_notes": task.get("risk_analysis", ""),
-                })
+                batch_evidence.update({"market_metrics_calculated_by_python": task.get("market_metrics", {}), "market_analyst_notes": task.get("market_analysis", "")})
+            elif start == 10:
+                batch_evidence.update({"technical_metrics_calculated_by_python": task.get("technical_metrics", {}), "technical_analyst_notes": task.get("technical_analysis", ""), "rule_based_technical_observations": task.get("technical_interpretation", [])})
+            elif start == 11:
+                batch_evidence.update({"risk_analyst_notes": task.get("risk_analysis", ""), "market_metrics_calculated_by_python": task.get("market_metrics", {}), "technical_metrics_calculated_by_python": task.get("technical_metrics", {})})
+            elif start == 12:
+                batch_evidence.update({"company_research": task.get("research_summary", ""), "fundamental_analyst_notes": task.get("fundamental_analysis", "")})
+            elif start == 13:
+                batch_evidence.update({"fundamental_analyst_notes": task.get("fundamental_analysis", ""), "market_analyst_notes": task.get("market_analysis", ""), "risk_analyst_notes": task.get("risk_analysis", "")})
             else:
                 batch_evidence.update({
                     "market_metrics_calculated_by_python": task.get("market_metrics", {}),
@@ -160,11 +238,15 @@ ${evidence_text}
                 chunks.append(chunk.strip())
             except Exception as exc:
                 generation_errors.append(f"Sections {start}-{end}: {exc.__class__.__name__}: {exc}")
-                chunks.append(
-                    headings + "\n\nThe AI report-writing service could not complete this section. "
-                    "The underlying source data and specialist-agent results remain available in FinSight. "
-                    "Do not treat this section as an investment conclusion."
-                )
+                if start in (9, 10, 11, 12, 13):
+                    # Deterministic evidence fallback prevents empty analytical chapters.
+                    chunks.append(self._fallback_section(start, task))
+                else:
+                    chunks.append(
+                        headings + "\\n\\nThe AI report-writing service could not complete this section. "
+                        "The underlying source data and specialist-agent results remain available in FinSight. "
+                        "Do not treat this section as an investment conclusion."
+                    )
 
         methodology = f"""
 ## Data Limitations and Methodology
