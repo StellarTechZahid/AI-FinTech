@@ -11,6 +11,7 @@ class ResearchAgent(BaseAgent):
     specializes execute() for market-data collection and company research.
     """
 
+    # STATIC METHOD: utility belongs to the ResearchAgent class but needs no self/instance state.
     @staticmethod
     def _clean_history(frame):
         if frame is None or frame.empty:
