@@ -4,6 +4,7 @@ from reports.pdf_generator import (
     _column_widths,
     _pdf_safe_text,
     build_pdf_report,
+    PDFReportGenerator,
 )
 
 
