@@ -20,9 +20,9 @@ The backend uses object-oriented programming to separate responsibilities and ma
 
 | OOP concept | Where it is demonstrated | How to explain it |
 |---|---|---|
-| Class and object | `Orchestrator`, `BaseAgent`, specialist agents and service classes` | A class defines behaviour; the application creates objects from those classes. |
-| Encapsulation | `BaseAgent._ai_service`, `AIProviderRouter._instances`, `GeminiService` and provider services` | Internal state and API details stay inside an object and are accessed through methods. |
-| Abstraction | `BaseAgent(ABC)` and its abstract `execute()` method` | The parent class defines the required interface without prescribing every agent's implementation. |
+| Class and object | `Orchestrator`, `BaseAgent`, specialist agents and service classes | A class defines behaviour; the application creates objects from those classes. |
+| Encapsulation | `BaseAgent._ai_service`, `AIProviderRouter._instances`, `GeminiService` and provider services | Internal state and API details stay inside an object and are accessed through methods. |
+| Abstraction | `BaseAgent(ABC)` and its abstract `execute()` method | The parent class defines the required interface without prescribing every agent's implementation. |
 | Inheritance | `ResearchAgent`, `FundamentalAgent`, `MarketAgent`, `TechnicalAnalysisAgent`, `RiskAgent`, `ReportAgent` and `ChatAgent` inherit `BaseAgent` | Specialist agents reuse shared behaviour rather than duplicating it. |
 | Polymorphism | Each specialist class implements its own `execute()` | The orchestrator calls the same method name while each agent performs its own specialised task. |
 | Composition | `Orchestrator` contains agent, AI, research, document and metrics-calculator objects | A larger workflow is assembled from smaller collaborating objects. |
