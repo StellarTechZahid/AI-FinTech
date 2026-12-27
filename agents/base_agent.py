@@ -2,7 +2,13 @@ from abc import ABC, abstractmethod
 
 
 class BaseAgent(ABC):
-    """Common interface and shared AI access for every specialist agent."""
+    """Common interface and shared AI access for every specialist agent.
+
+    OOP: this abstract base class demonstrates ABSTRACTION. Subclasses must
+    implement execute(), while shared AI access is kept in one place.
+    The leading underscore in _ai_service demonstrates ENCAPSULATION: callers
+    use ask_ai() rather than depending directly on provider internals.
+    """
 
     def __init__(self, name, ai_service):
         self.name = name
