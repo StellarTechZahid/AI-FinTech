@@ -14,14 +14,14 @@ class ReportAgent(BaseAgent):
 
     # Separate chapters 9-13 so one provider failure cannot wipe five analyses.
     SECTION_BATCHES = (
-        (1, 3, 2200, "## 1. Executive Summary\\n## 2. Company Overview\\n## 3. Business Model, Industry and Competitive Context"),
-        (4, 8, 2600, "## 4. Financial Performance and Historical Trends\\n## 5. Balance Sheet and Financial Position\\n## 6. Cash Flow and Capital Allocation\\n## 7. Profitability, Returns and Operating Efficiency\\n## 8. Valuation Assessment"),
+        (1, 3, 2200, "## 1. Executive Summary\n## 2. Company Overview\n## 3. Business Model, Industry and Competitive Context"),
+        (4, 8, 2600, "## 4. Financial Performance and Historical Trends\n## 5. Balance Sheet and Financial Position\n## 6. Cash Flow and Capital Allocation\n## 7. Profitability, Returns and Operating Efficiency\n## 8. Valuation Assessment"),
         (9, 9, 900, "## 9. Market Performance and Share-Price Behaviour"),
         (10, 10, 900, "## 10. Technical Analysis"),
         (11, 11, 1000, "## 11. Comprehensive Risk Assessment"),
         (12, 12, 900, "## 12. Competitive Position and Moat"),
         (13, 13, 900, "## 13. Growth Outlook and Key Catalysts"),
-        (14, 15, 1800, "## 14. Bull, Base and Bear Case Framework\\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion"),
+        (14, 15, 1800, "## 14. Bull, Base and Bear Case Framework\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion"),
     )
 
     @staticmethod
@@ -38,7 +38,7 @@ class ReportAgent(BaseAgent):
         missing = []
         # A heading alone is not a completed section; require substantive body text.
         for number in range(1, 16):
-            match = re.search(rf"(?ms)^##\\s*{number}\\.[^\\n]*\\n(.*?)(?=^##\\s|\\Z)", text)
+            match = re.search(rf"(?ms)^##\s*{number}\.[^\n]*\n(.*?)(?=^##\s|\Z)", text)
             body = match.group(1).strip() if match else ""
             if not body or "could not complete this section" in body.lower():
                 missing.append(number)
@@ -56,7 +56,7 @@ class ReportAgent(BaseAgent):
         """Format supplied numeric evidence without converting missing values to zero."""
         if not metrics:
             return "- No usable calculated metrics were supplied."
-        return "\\n".join(
+        return "\n".join(
             f"- **{key.replace('_', ' ').title()}:** {value if value is not None else 'Not available'}"
             for key, value in metrics.items()
         )
@@ -73,52 +73,52 @@ class ReportAgent(BaseAgent):
             13: "## 13. Growth Outlook and Key Catalysts",
         }
         if number == 9:
-            body = ("### Historical market evidence\\n\\n" + cls._metric_lines(task.get("market_metrics", {})) +
-                "\\n\\n### Interpretation and limitations\\n"
+            body = ("### Historical market evidence\n\n" + cls._metric_lines(task.get("market_metrics", {})) +
+                "\n\n### Interpretation and limitations\n"
                 "These observations describe only the supplied historical price window. Returns are not forecasts. "
                 "Volatility and maximum drawdown describe past variability and downside within that window; they "
                 "do not establish future loss limits. Benchmark-relative performance cannot be assessed unless a "
                 "comparable benchmark series is supplied.")
         elif number == 10:
-            body = ("### Indicator readings\\n\\n" + cls._metric_lines(task.get("technical_metrics", {})) +
-                "\\n\\n### Technical interpretation\\n" +
-                ("\\n".join(f"- {item}" for item in task.get("technical_interpretation", []))
+            body = ("### Indicator readings\n\n" + cls._metric_lines(task.get("technical_metrics", {})) +
+                "\n\n### Technical interpretation\n" +
+                ("\n".join(f"- {item}" for item in task.get("technical_interpretation", []))
                  or "No rule-based indicator interpretation was supplied.") +
-                "\\n\\nMoving averages describe trend over selected windows; RSI describes recent momentum; "
+                "\n\nMoving averages describe trend over selected windows; RSI describes recent momentum; "
                 "MACD compares exponential moving averages; Bollinger Bands describe recent dispersion; and ATR "
                 "estimates recent trading range. Indicators can lag, conflict and generate false signals.")
         elif number == 11:
-            body = ("### Evidence-backed risk review\\n\\n" +
+            body = ("### Evidence-backed risk review\n\n" +
                 (str(task.get("risk_analysis") or "The specialist risk assessment was unavailable.")[:9000]) +
-                "\\n\\n### Assessment limitations\\n"
-                "- Missing disclosures are unassessed risks, not evidence that a risk is absent.\\n"
+                "\n\n### Assessment limitations\n"
+                "- Missing disclosures are unassessed risks, not evidence that a risk is absent.\n"
                 "- Review valuation sensitivity, reporting-period consistency, source reliability and the "
-                "possibility of permanent capital loss.\\n"
+                "possibility of permanent capital loss.\n"
                 "- Company-specific regulatory, currency, operational and liquidity risks require verified evidence.")
         elif number == 12:
             research = task.get("research_summary") or ""
-            body = ("### Competitive position and potential sources of moat\\n\\n" +
+            body = ("### Competitive position and potential sources of moat\n\n" +
                 (str(research)[:6500] if research else
                  "Company-specific competitive research was not supplied; a definitive moat assessment cannot be made.") +
-                "\\n\\n### Moat assessment framework\\n"
+                "\n\n### Moat assessment framework\n"
                 "Evaluate brand strength and pricing power, switching costs and ecosystem integration, network "
                 "effects, scale economies, intellectual property, distribution and supplier relationships. "
                 "A claimed advantage should be supported by durable margins, retention, market share or returns "
                 "on invested capital. Peer market-share and segment-margin comparisons are not available here, "
                 "so the durability and relative strength of any moat remain unverified.")
         else:
-            body = ("### Growth evidence\\n\\n" + cls._metric_lines({
+            body = ("### Growth evidence\n\n" + cls._metric_lines({
                 "revenue_growth": financial.get("revenue_growth"),
                 "earnings_growth": financial.get("earnings_growth"),
                 "quarterly_revenue_growth": financial.get("quarterly_revenue_growth"),
                 "quarterly_earnings_growth": financial.get("quarterly_earnings_growth"),
             }) +
-                "\\n\\n### Potential catalysts and constraints\\n"
+                "\n\n### Potential catalysts and constraints\n"
                 "Assess product launches, service expansion, geographic penetration, customer upgrades, pricing, "
                 "capacity and research investment only when supported by company disclosures. The supplied snapshot "
                 "does not establish future growth rates, launch success or a timetable. Potential constraints include "
                 "slower demand, competition, regulation, supply-chain disruption and execution risk.")
-        return headings[number] + "\\n\\n" + body
+        return headings[number] + "\n\n" + body
 
     def execute(self, task):
         financial = task.get("financial_data", {})
@@ -248,7 +248,7 @@ ${evidence_text}
                     chunks.append(self._fallback_section(start, task))
                 else:
                     chunks.append(
-                        headings + "\\n\\nThe AI report-writing service could not complete this section. "
+                        headings + "\n\nThe AI report-writing service could not complete this section. "
                         "The underlying source data and specialist-agent results remain available in FinSight. "
                         "Do not treat this section as an investment conclusion."
                     )
