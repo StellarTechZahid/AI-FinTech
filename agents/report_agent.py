@@ -15,7 +15,11 @@ class ReportAgent(BaseAgent):
     # Separate chapters 9-13 so one provider failure cannot wipe five analyses.
     SECTION_BATCHES = (
         (1, 3, 4200, "## 1. Executive Summary\n## 2. Company Overview\n## 3. Business Model, Industry and Competitive Context"),
-        (4, 8, 4800, "## 4. Financial Performance and Historical Trends\n## 5. Balance Sheet and Financial Position\n## 6. Cash Flow and Capital Allocation\n## 7. Profitability, Returns and Operating Efficiency\n## 8. Valuation Assessment"),
+        (4, 4, 1600, "## 4. Financial Performance and Historical Trends"),
+        (5, 5, 1500, "## 5. Balance Sheet and Financial Position"),
+        (6, 6, 1500, "## 6. Cash Flow and Capital Allocation"),
+        (7, 7, 1700, "## 7. Profitability, Returns and Operating Efficiency"),
+        (8, 8, 1700, "## 8. Valuation Assessment"),
         (9, 9, 1700, "## 9. Market Performance and Share-Price Behaviour"),
         (10, 10, 1700, "## 10. Technical Analysis"),
         (11, 11, 1800, "## 11. Comprehensive Risk Assessment"),
@@ -75,13 +79,46 @@ class ReportAgent(BaseAgent):
         """Build a useful, clearly limited chapter when its AI request fails."""
         financial = task.get("financial_data", {})
         headings = {
+            7: "## 7. Profitability, Returns and Operating Efficiency",
+            8: "## 8. Valuation Assessment",
             9: "## 9. Market Performance and Share-Price Behaviour",
             10: "## 10. Technical Analysis",
             11: "## 11. Comprehensive Risk Assessment",
             12: "## 12. Competitive Position and Moat",
             13: "## 13. Growth Outlook and Key Catalysts",
         }
-        if number == 9:
+        if number == 7:
+            body = ("### Reported profitability and return indicators\n\n" + cls._metric_lines({
+                "gross_margins": financial.get("gross_margins"),
+                "operating_margins": financial.get("operating_margins"),
+                "profit_margins": financial.get("profit_margins"),
+                "return_on_equity": financial.get("return_on_equity"),
+                "return_on_assets": financial.get("return_on_assets"),
+                "revenue_growth": financial.get("revenue_growth"),
+                "earnings_growth": financial.get("earnings_growth"),
+            }) + "\n\n### Interpretation and limitations\n"
+                "Margins show the share of revenue remaining at different stages of the income statement. "
+                "Return on equity and return on assets measure accounting returns against capital bases. "
+                "Interpret these measures in the context of sector, leverage, accounting policy and reporting period. "
+                "The available snapshot may not support a multi-year trend or peer comparison.\n\n"
+                + str(task.get("fundamental_analysis") or "No additional fundamental analyst commentary was supplied.")[:5000])
+        elif number == 8:
+            body = ("### Available valuation indicators\n\n" + cls._metric_lines({
+                "trailing_pe": financial.get("trailing_pe"),
+                "forward_pe": financial.get("forward_pe"),
+                "price_to_book": financial.get("price_to_book"),
+                "price_to_sales": financial.get("price_to_sales"),
+                "enterprise_to_ebitda": financial.get("enterprise_to_ebitda"),
+                "enterprise_to_revenue": financial.get("enterprise_to_revenue"),
+                "dividend_yield": financial.get("dividend_yield"),
+            }) + "\n\n### Valuation interpretation and limitations\n"
+                "A price multiple is meaningful only when its denominator is positive, comparable and measured "
+                "on a consistent basis. Trailing and forward multiples use different earnings bases; price-to-book "
+                "is especially relevant to some financial institutions but still requires asset-quality context. "
+                "No intrinsic value, fair value, peer discount or price target is established by these fields alone. "
+                "Peer data, normalized earnings, forecasts and cash-flow assumptions are required for a stronger view.\n\n"
+                + str(task.get("fundamental_analysis") or "No additional fundamental analyst commentary was supplied.")[:5000])
+        elif number == 9:
             body = ("### Historical market evidence\n\n" + cls._metric_lines(task.get("market_metrics", {})) +
                 "\n\n### Interpretation and limitations\n"
                 "These observations describe only the supplied historical price window. Returns are not forecasts. "
@@ -198,7 +235,7 @@ class ReportAgent(BaseAgent):
                     "company_research": task.get("research_summary", ""),
                     "fundamental_analyst_notes": task.get("fundamental_analysis", ""),
                 })
-            elif start == 4:
+            elif start in (4, 5, 6, 7, 8):
                 batch_evidence.update({
                     "fundamental_analyst_notes": task.get("fundamental_analysis", ""),
                     "document_metrics_calculated_by_python": task.get("document_metrics", {}),
@@ -263,14 +300,14 @@ ${evidence_text}
                 if not chunk or not chunk.strip():
                     raise RuntimeError("The provider returned an empty report section.")
                 chunk = chunk.strip()
-                if start in (9, 10, 11, 12, 13) and not self._section_has_content(chunk, start):
+                if start in (7, 8, 9, 10, 11, 12, 13) and not self._section_has_content(chunk, start):
                     # Some models return a heading without analysis; treat that as a failed chapter.
                     generation_errors.append(f"Section {start}: provider returned no substantive chapter body.")
                     chunk = self._fallback_section(start, task)
                 chunks.append(chunk)
             except Exception as exc:
                 generation_errors.append(f"Sections {start}-{end}: {exc.__class__.__name__}: {exc}")
-                if start in (9, 10, 11, 12, 13):
+                if start in (7, 8, 9, 10, 11, 12, 13):
                     # Deterministic evidence fallback prevents empty analytical chapters.
                     chunks.append(self._fallback_section(start, task))
                 else:
