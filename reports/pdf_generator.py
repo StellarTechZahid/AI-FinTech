@@ -112,7 +112,9 @@ def _append_markdown_table(story, lines, styles, available_width):
         ("TOPPADDING", (0, 0), (-1, -1), 5),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
     ]))
-    story.append(Spacer(1, 3))\n    story.append(table)\n    story.append(Spacer(1, 8))
+    story.append(Spacer(1, 3))
+    story.append(table)
+    story.append(Spacer(1, 8))
 
 
 def _add_report_text(story, report, styles, available_width):
