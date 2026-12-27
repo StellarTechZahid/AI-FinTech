@@ -5,7 +5,11 @@ from agents.base_agent import BaseAgent
 
 
 class ResearchAgent(BaseAgent):
-    """Resolves a Yahoo Finance symbol and collects evidence-backed company data."""
+    """Resolves a Yahoo Finance symbol and collects evidence-backed company data.
+
+    OOP: INHERITANCE reuses BaseAgent's shared AI interface; this subclass
+    specializes execute() for market-data collection and company research.
+    """
 
     @staticmethod
     def _clean_history(frame):
