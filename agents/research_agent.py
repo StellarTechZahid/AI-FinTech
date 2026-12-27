@@ -5,7 +5,11 @@ from agents.base_agent import BaseAgent
 
 
 class ResearchAgent(BaseAgent):
-    """Resolves a Yahoo Finance symbol and collects evidence-backed company data."""
+    """Resolves a Yahoo Finance symbol and collects evidence-backed company data.
+
+    OOP: INHERITANCE reuses BaseAgent's shared AI interface; this subclass
+    specializes execute() for market-data collection and company research.
+    """
 
     @staticmethod
     def _clean_history(frame):
@@ -198,7 +202,10 @@ class ResearchAgent(BaseAgent):
             "country": info.get("country"),
             "quote_type": info.get("quoteType") or matching_quote.get("quoteType"),
             "security_type_warning": (
-                "Yahoo Finance did not classify this as an ordinary equity. Verify the instrument type on the official exchange."
+                "Yahoo Finance returned quote type "
+                f"'{info.get('quoteType') or matching_quote.get('quoteType')}'. "
+                "This is a data-provider classification warning, not proof that the exchange listing is invalid. "
+                "Verify the instrument type against the official exchange before interpreting equity-specific ratios."
                 if (info.get("quoteType") or matching_quote.get("quoteType"))
                 and str(info.get("quoteType") or matching_quote.get("quoteType")).upper() not in ("EQUITY", "ETF")
                 else None
@@ -266,6 +273,7 @@ class ResearchAgent(BaseAgent):
                 "Explain the company only when the supplied company name and sector support it.",
                 f"Explain this listed company for a beginner. Clearly distinguish verified facts from missing information. "
                 f"Do not guess what the suffix means. Data: {data}",
+                max_completion_tokens=650,
             )
         except Exception:
             summary = (
