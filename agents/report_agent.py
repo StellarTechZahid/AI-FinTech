@@ -14,14 +14,14 @@ class ReportAgent(BaseAgent):
 
     # Separate chapters 9-13 so one provider failure cannot wipe five analyses.
     SECTION_BATCHES = (
-        (1, 3, 2200, "## 1. Executive Summary\n## 2. Company Overview\n## 3. Business Model, Industry and Competitive Context"),
-        (4, 8, 2600, "## 4. Financial Performance and Historical Trends\n## 5. Balance Sheet and Financial Position\n## 6. Cash Flow and Capital Allocation\n## 7. Profitability, Returns and Operating Efficiency\n## 8. Valuation Assessment"),
-        (9, 9, 900, "## 9. Market Performance and Share-Price Behaviour"),
-        (10, 10, 900, "## 10. Technical Analysis"),
-        (11, 11, 1000, "## 11. Comprehensive Risk Assessment"),
-        (12, 12, 900, "## 12. Competitive Position and Moat"),
-        (13, 13, 900, "## 13. Growth Outlook and Key Catalysts"),
-        (14, 15, 1800, "## 14. Bull, Base and Bear Case Framework\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion"),
+        (1, 3, 4200, "## 1. Executive Summary\n## 2. Company Overview\n## 3. Business Model, Industry and Competitive Context"),
+        (4, 8, 4800, "## 4. Financial Performance and Historical Trends\n## 5. Balance Sheet and Financial Position\n## 6. Cash Flow and Capital Allocation\n## 7. Profitability, Returns and Operating Efficiency\n## 8. Valuation Assessment"),
+        (9, 9, 1700, "## 9. Market Performance and Share-Price Behaviour"),
+        (10, 10, 1700, "## 10. Technical Analysis"),
+        (11, 11, 1800, "## 11. Comprehensive Risk Assessment"),
+        (12, 12, 1700, "## 12. Competitive Position and Moat"),
+        (13, 13, 1700, "## 13. Growth Outlook and Key Catalysts"),
+        (14, 15, 3200, "## 14. Bull, Base and Bear Case Framework\n## 15. Investment Thesis, Due-Diligence Checklist and Conclusion"),
     )
 
     @staticmethod
@@ -223,13 +223,23 @@ class ReportAgent(BaseAgent):
                 })
             evidence_text = self._compact(batch_evidence, limit=16000)
             user_prompt = f"""
-Write ONLY the following report sections, with substantial analytical depth and no repeated introduction:
+Write ONLY the following report sections as a professional institutional-style equity research report, with substantial analytical depth and no repeated introduction:
 {headings}
 
 REPORTING STANDARD
-- This is a professional equity research report for an academic/educational audience, not a short beginner summary.
+- This is a professional, publication-quality equity research report for an informed investor and academic reviewer.
+- For every section, use a clear analytical structure: (1) evidence and reported figures, (2) interpretation, (3) implications, (4) counterarguments/risks, and (5) missing evidence or diligence questions.
+- Prefer concise but substantial analyst prose over generic educational explanations. Use tables for multi-period or peer comparisons only when the underlying comparable data is supplied.
+- Start the report with a decision-useful executive summary that states the coverage scope, data quality, strongest positive evidence, strongest concerns and unresolved questions. Do not issue a buy/sell/hold recommendation.
+- For financial analysis, discuss revenue quality, margin structure, earnings quality, working capital, liquidity, leverage, cash conversion and capital allocation only where the supplied figures support them.
+- For valuation, explain the methodology and limitations of each available multiple; do not infer undervaluation from a low multiple without growth, quality, risk and peer context.
+- For market analysis, distinguish price return from total return and identify the observed period, benchmark availability, drawdown and volatility limitations.
+- For technical analysis, report indicator values, trend/momentum interpretation, conflicting signals and false-signal limitations; do not invent support/resistance levels.
+- For risk analysis, organize risks by category, explain transmission to earnings/cash flow/valuation, and distinguish observed evidence from watchlist items.
+- For moat and growth chapters, separate verified competitive advantages/catalysts from hypotheses requiring validation.
+- For bull/base/bear scenarios, state operating assumptions, potential upside/downside mechanisms and invalidation signals; do not invent numerical targets or probabilities.
 - Explain what the evidence means, why it matters, what it cannot establish, and what further evidence is needed.
-- Use well-structured Markdown headings, concise paragraphs, bullet lists and Markdown tables where they improve comparison.
+- Use well-structured Markdown headings, concise paragraphs, bullet lists and Markdown tables where they improve comparison. Each numbered chapter must contain at least two meaningful subsections or equivalent well-developed paragraphs.
 - Define important finance/technical terms at first use. Avoid textbook filler and repeated definitions.
 - Use supplied financial_data and Python-calculated metrics as the numerical source of truth. Do not recalculate or alter them.
 - Label each statement figure with its reporting period and currency. Never mix annual, quarterly, TTM and live quote data.
