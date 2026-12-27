@@ -87,7 +87,55 @@ class ReportAgent(BaseAgent):
             12: "## 12. Competitive Position and Moat",
             13: "## 13. Growth Outlook and Key Catalysts",
         }
-        if number == 7:
+        if number == 1:
+            body = (
+                "### Executive overview\n\n"
+                f"FinSight analysed {task.get('ticker') or 'the supplied ticker'}. Company: {financial.get('company_name') or 'not verified'}; listing: {financial.get('exchange') or 'not verified'}; currency: {financial.get('currency') or 'not available'}. Price data date: {financial.get('data_as_of') or 'not available'}.\n\n"
+                + str(task.get("research_summary") or "No company-research narrative was returned.")[:4500]
+                + "\n\n### Principal evidence\n\n"
+                + cls._metric_lines({"revenue": financial.get("total_revenue"), "revenue_growth": financial.get("revenue_growth"), "net_income": financial.get("net_income"), "return_on_equity": financial.get("return_on_equity"), "latest_close": (task.get("market_metrics") or {}).get("latest_close")})
+                + "\n\n### Key caveats\n\nThis evidence summary is not a buy/sell/hold conclusion. Verify issuer identity, listing, currency, reporting periods, source filings and liquidity. Missing information is not zero and is not proof that a risk is absent."
+            )
+        elif number == 2:
+            body = (
+                "### Issuer and listing profile\n\n"
+                + cls._metric_lines({"company_name": financial.get("company_name"), "ticker": task.get("ticker"), "exchange": financial.get("exchange"), "country": financial.get("country"), "sector": financial.get("sector"), "industry": financial.get("industry"), "website": financial.get("website"), "quote_type": financial.get("quote_type")})
+                + "\n\n### Company research\n\n" + str(task.get("research_summary") or "No verified company description was supplied.")[:7000]
+                + "\n\n### Identity limitations\n\n" + str(financial.get("security_type_warning") or "No security-type warning was returned.") + " Provider profile fields can be incomplete or stale. Confirm the legal issuer, primary listing and reporting currency using official disclosures."
+            )
+        elif number == 3:
+            body = (
+                "### Business model and industry evidence\n\n" + str(task.get("research_summary") or "Company-specific business-model research was not returned; no business activity is inferred from the ticker.")[:7000]
+                + "\n\n### Industry and competitive context\n\n"
+                + f"Provider sector: {financial.get('sector') or 'not available'}; industry: {financial.get('industry') or 'not available'}. "
+                + "Assess customer concentration, supplier dependence, regulation, pricing power, substitutes, market share and barriers to entry only when supported by disclosures. Segment revenue, geographic mix and competitor benchmarks may be unavailable; a durable advantage cannot be assumed."
+            )
+        elif number == 4:
+            body = ("### Reported financial performance\n\n" + cls._metric_lines({"total_revenue": financial.get("total_revenue"), "gross_profit": financial.get("gross_profit"), "operating_income": financial.get("operating_income"), "net_income": financial.get("net_income"), "basic_eps": financial.get("basic_eps"), "revenue_growth": financial.get("revenue_growth"), "earnings_growth": financial.get("earnings_growth")})
+                + f"\n\nIncome-statement period: {financial.get('income_statement_period') or 'not available'}. Do not combine annual statement figures with quarterly, TTM or live quote statistics.\n\n### Interpretation and diligence\n\n"
+                + str(task.get("fundamental_analysis") or "Specialist fundamental commentary was unavailable.")[:6500]
+                + "\n\nRevenue growth alone does not establish earnings quality. Review margin conversion, one-off items, working capital, accounting changes and cash conversion. One comparable period cannot establish a trend.")
+        elif number == 5:
+            body = ("### Reported balance-sheet position\n\n" + cls._metric_lines({"total_assets": financial.get("total_assets"), "total_debt": financial.get("total_debt"), "stockholders_equity": financial.get("stockholders_equity"), "total_cash": financial.get("total_cash"), "current_ratio": financial.get("current_ratio"), "quick_ratio": financial.get("quick_ratio"), "debt_to_equity": financial.get("debt_to_equity")})
+                + f"\n\nBalance-sheet period: {financial.get('balance_sheet_period') or 'not available'}.\n\n### Liquidity, leverage and solvency\n\n"
+                + "Liquidity concerns the ability to meet near-term obligations; leverage concerns debt relative to capital. Interpretation depends on industry, maturities, asset quality and off-balance-sheet commitments. Do not apply industrial-company ratios blindly to banks or insurers.\n\n### Missing evidence\n\nDebt maturities, interest coverage, covenant headroom, restricted cash and contingent liabilities require full statements and notes. Missing fields remain unassessed, not zero.")
+        elif number == 6:
+            body = ("### Cash generation and investment\n\n" + cls._metric_lines({"operating_cashflow": financial.get("operating_cashflow"), "capital_expenditure": financial.get("capital_expenditure"), "total_cash": financial.get("total_cash")})
+                + f"\n\nCash-flow statement period: {financial.get('cash_flow_period') or 'not available'}.\n\n### Cash conversion and capital allocation\n\n"
+                + str(task.get("fundamental_analysis") or "No specialist cash-flow commentary was returned.")[:5000]
+                + "\n\nCompare operating cash flow with net income over matching periods. Capital expenditure may support maintenance or growth; the snapshot may not distinguish the two. Assess dividends, buybacks, debt repayment and acquisitions against recurring free cash flow and balance-sheet capacity. A single period cannot establish durability or seasonality.")
+        elif number == 14:
+            body = ("### Bull case — conditions for stronger outcomes\n\nA constructive scenario would require evidence of sustained demand, profitable growth, resilient margins, disciplined capital allocation and a balance sheet capable of funding operations. Company-specific catalysts must be confirmed through filings; none are assumed here.\n\n"
+                "### Base case — evidence-led assessment\n\nAssess the business using reported results and observed market data without assuming acceleration, margin expansion or multiple re-rating. The supplied snapshot does not justify numerical targets or probabilities.\n\n"
+                "### Bear case — downside mechanisms\n\nPotential downside mechanisms include revenue contraction, margin pressure, weaker cash conversion, higher refinancing costs, regulatory changes, execution failures, competitive pressure and market de-rating. Monitor deteriorating results, liquidity, covenants and adverse disclosures.\n\n"
+                "### Scenario limitations\n\nThese are qualitative pathways, not forecasts. Scenario weights require reliable forecasts, peer context and verified company disclosures.")
+        elif number == 15:
+            body = ("### Evidence-based thesis summary\n\n" + str(task.get("fundamental_analysis") or "Fundamental specialist commentary was unavailable.")[:3000]
+                + "\n\n" + str(task.get("market_analysis") or "Market specialist commentary was unavailable.")[:2000]
+                + "\n\n" + str(task.get("risk_analysis") or "Risk specialist commentary was unavailable.")[:2000]
+                + "\n\n### Due-diligence checklist\n\n- Confirm issuer identity, listing, instrument type and reporting currency against the official exchange.\n- Read the latest annual/interim report and reconcile periods, units and accounting notes.\n- Test earnings quality, working-capital movements and operating-cash-flow conversion.\n- Review debt maturities, liquidity, covenants, contingent liabilities and dilution.\n- Validate market position, customer/supplier concentration and claimed competitive advantages.\n- Compare valuation with normalized earnings, cash flows, growth, risk and relevant peers.\n- Check price-history coverage, liquidity, corporate actions and benchmark-relative performance.\n\n"
+                "### Conclusion and confidence\n\nA definitive investment conclusion is not established by this snapshot alone. Continue diligence and verify missing evidence rather than manufacture a recommendation. This is educational research, not personalized investment advice.")
+        elif number == 7:
             body = ("### Reported profitability and return indicators\n\n" + cls._metric_lines({
                 "gross_margins": financial.get("gross_margins"),
                 "operating_margins": financial.get("operating_margins"),
@@ -300,22 +348,17 @@ ${evidence_text}
                 if not chunk or not chunk.strip():
                     raise RuntimeError("The provider returned an empty report section.")
                 chunk = chunk.strip()
-                if start in (7, 8, 9, 10, 11, 12, 13) and not self._section_has_content(chunk, start):
-                    # Some models return a heading without analysis; treat that as a failed chapter.
-                    generation_errors.append(f"Section {start}: provider returned no substantive chapter body.")
-                    chunk = self._fallback_section(start, task)
-                chunks.append(chunk)
+                for number in range(start, end + 1):
+                    match = re.search(rf"(?ms)^(##\\s*{number}\\.[^\\n]*)\\n(.*?)(?=^##\\s|\\Z)", chunk)
+                    section_body = match.group(2).strip() if match else ""
+                    if section_body and "could not complete this section" not in section_body.lower():
+                        chunks.append(match.group(1).strip() + "\\n\\n" + section_body)
+                    else:
+                        generation_errors.append(f"Section {number}: provider returned no substantive chapter body; evidence-based local fallback used.")
+                        chunks.append(self._fallback_section(number, task))
             except Exception as exc:
                 generation_errors.append(f"Sections {start}-{end}: {exc.__class__.__name__}: {exc}")
-                if start in (7, 8, 9, 10, 11, 12, 13):
-                    # Deterministic evidence fallback prevents empty analytical chapters.
-                    chunks.append(self._fallback_section(start, task))
-                else:
-                    chunks.append(
-                        headings + "\n\nThe AI report-writing service could not complete this section. "
-                        "The underlying source data and specialist-agent results remain available in FinSight. "
-                        "Do not treat this section as an investment conclusion."
-                    )
+                chunks.extend(self._fallback_section(number, task) for number in range(start, end + 1))
 
         methodology = f"""
 ## Data Limitations and Methodology
