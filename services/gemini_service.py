@@ -5,7 +5,12 @@ from google.genai import types
 
 
 class GeminiService:
-    """Gemini text-generation adapter.\n\n    OOP: ENCAPSULATION keeps client configuration and API calls inside this service object.\n    """Optional Gemini text provider used as a fallback."""
+    """Gemini text-generation adapter.
+
+    OOP: ENCAPSULATION keeps client configuration and API calls inside this
+    service object, exposing a stable generate_response() method.
+    """
+
     DEFAULT_MODEL = "gemini-2.5-flash"
 
     def __init__(self):
