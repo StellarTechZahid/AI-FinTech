@@ -23,7 +23,8 @@ financing, coverage, capital strength and cost-to-income. Explain these simply.
 Do not apply an industrial company's debt-to-equity interpretation blindly to a bank.
 If these bank-specific figures are missing, say so clearly.
 
-Company data: {task['financial_data']}
+Company data from market-data provider: {task['financial_data']}
+Uploaded-report line items and Python-calculated ratios (keep periods/currencies separate; flag extraction caveats): {task.get('document_metrics', {})}
 User's holding period: {task['horizon']}
 User's comfort with price ups and downs: {task['risk_profile']}
 """

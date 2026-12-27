@@ -28,6 +28,7 @@ risk comfort and holding period, but do not claim the stock is suitable for them
 Never invent events, losses, forecasts, or buy/sell instructions.
 
 Company data: {task['financial_data']}
+Uploaded-report metrics and extraction limitations: {task.get('document_metrics', {})}
 Market indicators: {task['market_metrics']}
 Technical indicators: {task.get('technical_metrics', {})}
 User risk comfort: {task['risk_profile']}

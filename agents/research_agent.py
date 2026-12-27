@@ -55,7 +55,7 @@ class ResearchAgent(BaseAgent):
 
     def _download_history(self, symbol):
         ticker = yf.Ticker(symbol)
-        for period in ("1y", "2y", "5y", "max"):
+        for period in ("5y", "max", "2y", "1y"):
             try:
                 history = self._clean_history(
                     ticker.history(period=period, interval="1d", auto_adjust=False, timeout=20)
@@ -213,14 +213,34 @@ class ResearchAgent(BaseAgent):
             "fifty_two_week_low": info.get("fiftyTwoWeekLow"),
             "trailing_pe": info.get("trailingPE"),
             "forward_pe": info.get("forwardPE"),
+            "price_to_book": info.get("priceToBook"),
+            "price_to_sales": info.get("priceToSalesTrailing12Months"),
+            "enterprise_value": info.get("enterpriseValue"),
+            "enterprise_to_ebitda": info.get("enterpriseToEbitda"),
+            "enterprise_to_revenue": info.get("enterpriseToRevenue"),
             "trailing_eps": info.get("trailingEps"),
+            "book_value_per_share": info.get("bookValue"),
+            "shares_outstanding": info.get("sharesOutstanding"),
             "return_on_equity": info.get("returnOnEquity"),
+            "return_on_assets": info.get("returnOnAssets"),
             "debt_to_equity": info.get("debtToEquity"),
+            "current_ratio": info.get("currentRatio"),
+            "quick_ratio": info.get("quickRatio"),
+            "beta": info.get("beta"),
             "revenue_growth": info.get("revenueGrowth"),
             "profit_margins": info.get("profitMargins"),
+            "operating_margins": info.get("operatingMargins"),
+            "gross_margins": info.get("grossMargins"),
+            "earnings_growth": info.get("earningsGrowth"),
+            "quarterly_earnings_growth": info.get("earningsQuarterlyGrowth"),
             "dividend_yield": info.get("dividendYield"),
+            "dividend_rate": info.get("dividendRate"),
+            "trailing_annual_dividend_yield": info.get("trailingAnnualDividendYield"),
             "total_revenue": info.get("totalRevenue"),
             "operating_cashflow": info.get("operatingCashflow"),
+            "total_cash": info.get("totalCash"),
+            "total_debt": info.get("totalDebt"),
+            "average_volume": info.get("averageVolume"),
             "price_observations": int(len(history)),
             "data_as_of": str(history.index[-1].date()),
             "data_source": "Yahoo Finance",
@@ -237,15 +257,21 @@ class ResearchAgent(BaseAgent):
         else:
             data["company_identity_status"] = "Company name returned by Yahoo Finance"
 
-        summary = self.ask_ai(
-            "You are a careful company research explainer. Use only the supplied facts. "
-            "Never infer a company's country or exchange from a ticker suffix. Never guess exchange suffixes for an unsuffixed ticker. "
-            "Never invent a business description, current news, financial figures or currency. "
-            "If identity, exchange, currency or business details are missing, label them unverified. "
-            "Explain the company only when the supplied company name and sector support it.",
-            f"Explain this listed company for a beginner. Clearly distinguish verified facts from missing information. "
-            f"Do not guess what the suffix means. Data: {data}",
-        )
+        try:
+            summary = self.ask_ai(
+                "You are a careful company research explainer. Use only the supplied facts. "
+                "Never infer a company's country or exchange from a ticker suffix. Never guess exchange suffixes for an unsuffixed ticker. "
+                "Never invent a business description, current news, financial figures or currency. "
+                "If identity, exchange, currency or business details are missing, label them unverified. "
+                "Explain the company only when the supplied company name and sector support it.",
+                f"Explain this listed company for a beginner. Clearly distinguish verified facts from missing information. "
+                f"Do not guess what the suffix means. Data: {data}",
+            )
+        except Exception:
+            summary = (
+                "The source data was collected, but the AI-written company summary is unavailable. "
+                "Use the verified fields below and confirm company identity through official sources."
+            )
         return {
             "ticker": resolved,
             "financial_data": data,
