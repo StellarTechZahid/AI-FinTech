@@ -79,6 +79,12 @@ class ReportAgent(BaseAgent):
         """Build a useful, clearly limited chapter when its AI request fails."""
         financial = task.get("financial_data", {})
         headings = {
+            1: "## 1. Executive Summary",
+            2: "## 2. Company Overview",
+            3: "## 3. Business Model, Industry and Competitive Context",
+            4: "## 4. Financial Performance and Historical Trends",
+            5: "## 5. Balance Sheet and Financial Position",
+            6: "## 6. Cash Flow and Capital Allocation",
             7: "## 7. Profitability, Returns and Operating Efficiency",
             8: "## 8. Valuation Assessment",
             9: "## 9. Market Performance and Share-Price Behaviour",
@@ -86,6 +92,8 @@ class ReportAgent(BaseAgent):
             11: "## 11. Comprehensive Risk Assessment",
             12: "## 12. Competitive Position and Moat",
             13: "## 13. Growth Outlook and Key Catalysts",
+            14: "## 14. Bull, Base and Bear Case Framework",
+            15: "## 15. Investment Thesis, Due-Diligence Checklist and Conclusion",
         }
         if number == 1:
             body = (
