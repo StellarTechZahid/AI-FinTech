@@ -2,7 +2,11 @@ from agents.base_agent import BaseAgent
 
 
 class FundamentalAgent(BaseAgent):
-    """Explains company financial information in beginner-friendly language."""
+    """Explains company financial information in beginner-friendly language.
+
+    OOP: this subclass inherits the common BaseAgent interface and overrides
+    execute() with its own fundamental-analysis behaviour (POLYMORPHISM).
+    """
 
     def execute(self, task):
         prompt = f"""
