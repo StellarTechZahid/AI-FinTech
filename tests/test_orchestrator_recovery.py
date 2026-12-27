@@ -43,7 +43,8 @@ class OrchestratorRecoveryTests(unittest.TestCase):
         self.assertEqual(result["analysis_status"], "partial")
         self.assertEqual(len(result["agent_errors"]), 3)
         self.assertIn("Fundamental AI commentary is unavailable", result["fundamental_analysis"])
-        self.assertIn("## 9. Market Performance", result["final_report"])\n        self.assertIn("## 15. Investment Thesis", result["final_report"])
+        self.assertIn("## 9. Market Performance", result["final_report"])
+        self.assertIn("## 15. Investment Thesis", result["final_report"])
         self.assertEqual(result["market_metrics"]["latest_close"], 101.0)
 
 
