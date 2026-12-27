@@ -461,5 +461,5 @@ st.divider()
 st.caption(
     "FinSight is an educational research prototype, not personalized financial advice. "
     "Market data may be delayed, incomplete or unavailable for some exchanges. "
-    "Verify important figures using official exchange disclosures and company filings."
+    "Always Verify important figures using official exchange disclosures and company filings."
 )
