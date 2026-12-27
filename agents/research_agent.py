@@ -266,6 +266,7 @@ class ResearchAgent(BaseAgent):
                 "Explain the company only when the supplied company name and sector support it.",
                 f"Explain this listed company for a beginner. Clearly distinguish verified facts from missing information. "
                 f"Do not guess what the suffix means. Data: {data}",
+                max_completion_tokens=650,
             )
         except Exception:
             summary = (
