@@ -19,6 +19,7 @@ class OlostepResearchService:
     MAX_CONTENT_CHARS = 6500
     MAX_TOTAL_CONTENT_CHARS = 24000
 
+    # CONSTRUCTOR: stores the configuration needed by this service instance.
     def __init__(self):
         load_dotenv()
         self.api_key = os.getenv("OLOSTEP_API_KEY")
