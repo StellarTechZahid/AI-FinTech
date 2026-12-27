@@ -5,7 +5,12 @@ from agents.base_agent import BaseAgent
 
 
 class ReportAgent(BaseAgent):
-    """Creates a detailed, evidence-led equity research report in bounded sections."""
+    """Creates a detailed, evidence-led equity research report in bounded sections.
+
+    OOP: INHERITANCE reuses BaseAgent's shared AI interface. Its own execute()
+    method specializes report generation (POLYMORPHISM); static helpers keep
+    section validation and deterministic fallback logic encapsulated here.
+    """
 
     # Separate chapters 9-13 so one provider failure cannot wipe five analyses.
     SECTION_BATCHES = (
