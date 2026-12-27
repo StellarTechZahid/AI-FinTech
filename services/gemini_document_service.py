@@ -23,6 +23,7 @@ class GeminiDocumentService:
     MAX_FILE_BYTES = 50 * 1024 * 1024
     MAX_DOCUMENTS = 3
 
+    # CONSTRUCTOR: initializes this service object's configuration and client state.
     def __init__(self):
         load_dotenv()
         api_key = os.getenv("GEMINI_API_KEY")
@@ -32,6 +33,7 @@ class GeminiDocumentService:
             or "gemini-3.5-flash-lite"
         ).strip()
         self.enabled = bool(api_key)
+        # ENCAPSULATION: keep the SDK client as an internal implementation detail.
         self._client = genai.Client(api_key=api_key) if api_key else None
 
     def analyze_documents(self, documents):
