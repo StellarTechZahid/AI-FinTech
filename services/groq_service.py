@@ -13,6 +13,7 @@ class GroqService:
 
     DEFAULT_MODEL = "openai/gpt-oss-120b"
 
+    # CONSTRUCTOR: initializes model configuration and this object's API client.
     def __init__(self):
         # Do not override environment variables already injected by the host.
         load_dotenv()
@@ -27,6 +28,7 @@ class GroqService:
         if not self.model:
             raise ValueError("GROQ_MODEL is empty. Set a valid Groq model ID.")
 
+        # ENCAPSULATION: double underscore triggers name-mangling for this internal client.
         self.__client = Groq(
             api_key=api_key,
             timeout=float(os.getenv("GROQ_TIMEOUT_SECONDS", "45")),
