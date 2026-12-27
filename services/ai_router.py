@@ -5,7 +5,12 @@ from services.gemini_service import GeminiService
 
 
 class AIProviderRouter:
-    """Fallback router for compatible text-generation requests."""
+    """Fallback router for compatible text-generation requests.
+
+    OOP: ENCAPSULATION keeps provider instances and failover state inside this
+    router. Each provider implements the same generate_response() contract,
+    allowing POLYMORPHISM when the router switches between Groq and Gemini.
+    """
     PROVIDERS = {"groq": GroqService, "gemini": GeminiService}
 
     def __init__(self, providers=None):
