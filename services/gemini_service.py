@@ -42,6 +42,6 @@ class GeminiService:
             status = getattr(exc, "code", None) or getattr(exc, "status_code", None)
             category = f" (status {status})" if status else ""
             raise RuntimeError(
-                f"Gemini request failed{category}: {exc.__class__.__name__}. "
+                f"Gemini request failed{category}: {exc.__class__.__name__}: {str(exc)[:500]}. "
                 "Check the model, API key, account limits and network."
             ) from exc
