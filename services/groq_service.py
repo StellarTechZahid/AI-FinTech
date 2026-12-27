@@ -5,7 +5,7 @@ from groq import Groq
 
 
 class GroqService:
-    """Shared, bounded-retry Groq client used by all FinSight agents."""
+    """Groq text-generation adapter.\n\n    OOP: ENCAPSULATION keeps API configuration and request handling inside this object.\n    """Shared, bounded-retry Groq client used by all FinSight agents."""
 
     DEFAULT_MODEL = "openai/gpt-oss-120b"
 
