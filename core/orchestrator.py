@@ -33,6 +33,8 @@ class Orchestrator:
             document_service if document_service is not None
             else GeminiDocumentService()
         )
+        # COMPOSITION: the orchestrator creates specialist agent objects and injects
+        # the same AI service dependency into each one.
         self.research_agent = ResearchAgent("Company Research Agent", self.ai_service)
         self.fundamental_agent = FundamentalAgent("Fundamental Analysis Agent", self.ai_service)
         self.market_agent = MarketAgent("Market Analysis Agent", self.ai_service)
@@ -68,6 +70,8 @@ class Orchestrator:
                 return fallback
 
         update(1, "Company Research Agent", f"Verifying {ticker} and collecting company facts, financial statements and price history.")
+        # POLYMORPHISM: specialist objects share the execute() interface, but Python
+        # dispatches to each subclass implementation for its specific task.
         research = self.research_agent.execute({"ticker": ticker})
         financial_data = research["financial_data"]
         context = {
@@ -107,6 +111,8 @@ class Orchestrator:
         document_metrics = self.metrics_calculator.calculate_document_metrics(document_evidence)
         context["document_metrics"] = document_metrics
 
+        # The following calls use the same execute() interface on different agent
+        # classes; each class supplies its own implementation (method overriding).
         fundamental = run_optional(
             2, "Fundamental Analysis Agent",
             "Explaining profitability, debt, cash flow, valuation and missing financial information.",
