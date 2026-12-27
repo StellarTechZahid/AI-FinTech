@@ -2,7 +2,11 @@ from agents.base_agent import BaseAgent
 
 
 class ChatAgent(BaseAgent):
-    """Optional conversational assistant; does not force a stock analysis run."""
+    """Optional conversational assistant; does not force a stock analysis run.
+
+    OOP: this subclass reuses BaseAgent through INHERITANCE while implementing
+    a separate execute() behaviour for conversational questions.
+    """
 
     def execute(self, task):
         context = task.get("analysis_context") or "No stock analysis has been run in this session."
