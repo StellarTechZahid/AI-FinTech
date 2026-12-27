@@ -247,6 +247,7 @@ REPORTING STANDARD
 - Use research sources only for claims they directly support. Attribute claims with [S1], [S2], etc.; do not cite snippets as verified filings.
 - For uploaded-document claims, cite the file name and page if available, and identify extraction as AI-assisted pending verification.
 - Do not infer identity, country, exchange, currency, sector or business activity from ticker syntax.
+- A Yahoo quote-type/security-type warning is a non-blocking data-quality caveat, not a reason to omit a report chapter. Continue analysing available evidence, label equity-specific ratios as provisional where relevant, and state that the exact instrument classification must be checked against the official exchange.
 - If only one financial period exists, do not claim a trend. If price history is short, do not claim 1/3/5-year returns.
 - Do not apply industrial leverage ratios blindly to banks/financial institutions.
 - Do not create DCF outputs, intrinsic values, peer multiples, technical levels or forecasts without required inputs.
